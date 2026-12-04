@@ -98,12 +98,6 @@
 
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-  /* ---- call button ---- */
-  .callPill{border:1px solid var(--brown);background:var(--brown);color:#fdf7ec;border-radius:999px;padding:8px 13px;
-    display:inline-flex;align-items:center;gap:6px;font:600 12.5px/1 "SF Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif;cursor:pointer;flex:0 0 auto}
-  .callPill:active{transform:scale(.98)}
-  @media (max-width:430px){ .callPill span:last-child{display:none} .callPill{width:36px;height:36px;border-radius:50%;justify-content:center;padding:0} }
-
   /* ---- voice call ---- */
   #call{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:space-between;
     padding:26px 18px max(26px,env(safe-area-inset-bottom));
@@ -139,7 +133,7 @@
       <b>أخصائية العناية</b>
       <span class="status"><span class="dot"></span><span id="statusTxt">متواجدة لمساعدتك الآن</span></span>
     </div>
-    <button class="callPill" id="callBtn" title="اتصال بالأخصائية" aria-label="اتصال بالأخصائية"><span aria-hidden="true">📞</span><span>اتصال بالأخصائية</span></button>
+    <button class="iconbtn" id="callBtn" title="مكالمة صوتية" aria-label="مكالمة صوتية" style="display:none">📞</button>
     <button class="iconbtn on" id="voiceBtn" title="تشغيل/إيقاف الصوت" aria-pressed="true">🔊</button>
     <button class="iconbtn" id="closeBtn" title="إغلاق" style="display:none">✕</button>
   </header>
@@ -503,196 +497,6 @@
     });
   }
 
-  /* ---------- live voice call: Gemini Live (native audio) through a Worker-minted token ---------- */
-  var TOKEN_URL = 'https://auralish-voice.abd88926.workers.dev/token';
-  var callBtn = document.getElementById('callBtn');
-  var callEl = document.getElementById('call');
-  var orbEl = document.getElementById('orb');
-  var callStatusEl = document.getElementById('callStatus');
-  var callLineEl = document.getElementById('callLine');
-  var muteBtn = document.getElementById('muteBtn');
-  var endBtn = document.getElementById('endBtn');
-
-  var CALL = { ws:null, outCtx:null, micCtx:null, stream:null, proc:null, state:'idle', muted:false,
-               ready:false, playHead:0, sources:[], model:'', voice:'', bytesOut:0, lastError:'', tStart:0 };
-
-  function callUI(state, msg){
-    CALL.state = state;
-    callEl.classList.toggle('on', state !== 'idle');
-    orbEl.classList.toggle('live', state === 'connecting' || state === 'talking');
-    if (msg) callStatusEl.textContent = msg;
-    muteBtn.classList.toggle('off', CALL.muted);
-    muteBtn.textContent = CALL.muted ? '🔇' : '🎙️';
-    callBtn.classList.toggle('live', state === 'connecting' || state === 'talking');
-  }
-
-  function stopPlayback(){
-    (CALL.sources || []).forEach(function(s){ try{ s.stop(); }catch(e){} });
-    CALL.sources = []; CALL.playHead = 0;
-  }
-
-  function b64FromBytes(bytes){
-    var out = '', CH = 0x8000;
-    for (var i=0;i<bytes.length;i+=CH){ out += String.fromCharCode.apply(null, bytes.subarray(i, i+CH)); }
-    return btoa(out);
-  }
-
-  function playPcmB64(b64, mime){
-    var ctx = CALL.outCtx; if (!ctx || !b64) return;
-    var bytes = b64bytes(b64), n = bytes.length >> 1;
-    if (!n) return;
-    var rate = 24000, mm = /rate=(\d+)/.exec(mime || ''); if (mm) rate = parseInt(mm[1],10) || 24000;
-    var buf = ctx.createBuffer(1, n, rate);
-    var ch = buf.getChannelData(0), dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    for (var i=0;i<n;i++) ch[i] = dv.getInt16(i*2, true) / 32768;
-    var src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
-    var now = ctx.currentTime, at = Math.max(now, CALL.playHead || now);
-    try{ src.start(at); }catch(e){ return; }
-    CALL.playHead = at + buf.duration;
-    CALL.sources.push(src);
-    CALL.bytesOut += bytes.length;
-    src.onended = function(){ var i2 = CALL.sources.indexOf(src); if (i2 >= 0) CALL.sources.splice(i2,1); };
-  }
-
-  function sendPcm16(i16){
-    if (!CALL.ws || CALL.ws.readyState !== 1) return false;
-    try{
-      CALL.ws.send(JSON.stringify({ realtimeInput: { mediaChunks: [ { mimeType:'audio/pcm;rate=16000', data: b64FromBytes(new Uint8Array(i16.buffer)) } ] } }));
-      return true;
-    }catch(e){ return false; }
-  }
-
-  function cleanupCall(){
-    CALL.ready = false;
-    if (CALL.ws){ try{ CALL.ws.onclose = null; CALL.ws.close(); }catch(e){} CALL.ws = null; }
-    if (CALL.proc){ try{ CALL.proc.disconnect(); }catch(e){} CALL.proc = null; }
-    if (CALL.stream){ try{ CALL.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} CALL.stream = null; }
-    if (CALL.micCtx){ try{ CALL.micCtx.close(); }catch(e){} CALL.micCtx = null; }
-    if (CALL.outCtx){ try{ CALL.outCtx.close(); }catch(e){} CALL.outCtx = null; }
-    stopPlayback();
-  }
-
-  function endCall(){
-    cleanupCall();
-    callUI('ended', 'انتهت المكالمة');
-    setTimeout(function(){ if (CALL.state === 'ended') callEl.classList.remove('on'); }, 1200);
-  }
-
-  async function startCall(opts){
-    opts = opts || {};
-    if (CALL.state === 'connecting' || CALL.state === 'talking') return;
-    cleanupCall();
-    CALL.muted = false; CALL.bytesOut = 0; CALL.lastError = ''; CALL.tStart = Date.now();
-    callUI('connecting', 'بجهز المكالمة…');
-    callLineEl.textContent = '';
-    try{
-      var r = await fetch(TOKEN_URL, { method:'POST' });
-      var d = await r.json();
-      if (!d || !d.token) throw new Error('token: ' + JSON.stringify(d || {}).slice(0,140));
-      CALL.model = d.model || ''; CALL.voice = d.voice || '';
-
-      var AC = window.AudioContext || window.webkitAudioContext;
-      CALL.outCtx = new AC();
-      try{ await CALL.outCtx.resume(); }catch(e){}
-
-      var url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?access_token=' + encodeURIComponent(d.token);
-      var ws = new WebSocket(url);
-      CALL.ws = ws;
-
-      ws.onopen = function(){
-        try{ ws.send(JSON.stringify({ setup: { model: 'models/' + CALL.model } })); }catch(e){}
-      };
-
-      ws.onmessage = function(ev){
-        var handle = function(txt){
-          var m; try{ m = JSON.parse(txt); }catch(e){ return; }
-          if (m.error){ CALL.lastError = JSON.stringify(m.error).slice(0,220); }
-          if (m.setupComplete){
-            CALL.ready = true;
-            callUI('talking', CALL.muted ? 'المايك مقفول' : 'اتكلمي، أنا سامعاكي');
-            return;
-          }
-          if (m.serverContent){
-            var sc = m.serverContent;
-            if (sc.interrupted) stopPlayback();
-            if (sc.outputTranscription && sc.outputTranscription.text) callLineEl.textContent = sc.outputTranscription.text;
-            if (sc.modelTurn && sc.modelTurn.parts){
-              sc.modelTurn.parts.forEach(function(pt){
-                if (pt.inlineData && pt.inlineData.data) playPcmB64(pt.inlineData.data, pt.inlineData.mimeType || pt.inlineData.mime_type);
-                else if (pt.text) callLineEl.textContent = pt.text;
-              });
-            }
-          }
-          if (m.toolCall && m.toolCall.functionCalls){
-            var responses = [];
-            m.toolCall.functionCalls.forEach(function(fc){
-              var ids = (fc.args && fc.args.ids) || [];
-              if (fc.name === 'show_products' && ids.length){ try{ productList(ids); }catch(e){} }
-              responses.push({ id: fc.id, name: fc.name, response: { ok: true, shown: ids } });
-            });
-            try{ CALL.ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } })); }catch(e){}
-          }
-        };
-        if (ev.data && ev.data instanceof Blob){ ev.data.text().then(handle); } else { handle(ev.data); }
-      };
-
-      ws.onerror = function(){
-        CALL.lastError = CALL.lastError || 'websocket_error';
-        if (CALL.state !== 'ended'){ cleanupCall(); callUI('ended', 'مش عارفة أوصل بالمكالمة دلوقتي.'); }
-      };
-
-      ws.onclose = function(ev){
-        if (CALL.state === 'connecting' || CALL.state === 'talking' || CALL.state === 'muted'){
-          var code = ev && ev.code ? ' (' + ev.code + ')' : '';
-          cleanupCall();
-          callUI('ended', 'انتهت المكالمة' + code);
-          setTimeout(function(){ if (CALL.state === 'ended') callEl.classList.remove('on'); }, 1200);
-        }
-      };
-
-      if (!opts.skipMic){
-        var stream;
-        try{
-          stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
-        }catch(err){
-          CALL.lastError = 'mic: ' + (err && err.name ? err.name : 'error');
-          cleanupCall();
-          callUI('ended', 'الميكروفون مقفول. افتحي إذن الميكروفون للموقع وجرّبي تاني.');
-          setTimeout(function(){ if (CALL.state === 'ended') callEl.classList.remove('on'); }, 2500);
-          return;
-        }
-        CALL.stream = stream;
-        var MC = window.AudioContext || window.webkitAudioContext;
-        CALL.micCtx = new MC({ sampleRate: 16000 });
-        var srcNode = CALL.micCtx.createMediaStreamSource(stream);
-        var proc = CALL.micCtx.createScriptProcessor(4096, 1, 1);
-        var sink = CALL.micCtx.createGain(); sink.gain.value = 0;
-        proc.onaudioprocess = function(e){
-          if (!CALL.ready || CALL.muted) return;
-          var f = e.inputBuffer.getChannelData(0), i16 = new Int16Array(f.length);
-          for (var i=0;i<f.length;i++){ var v = Math.max(-1, Math.min(1, f[i])); i16[i] = v < 0 ? v*0x8000 : v*0x7fff; }
-          sendPcm16(i16);
-        };
-        srcNode.connect(proc); proc.connect(sink); sink.connect(CALL.micCtx.destination);
-        CALL.proc = proc;
-      }
-    }catch(e){
-      CALL.lastError = String(e && e.message || e).slice(0,200);
-      cleanupCall();
-      callUI('ended', 'مش عارفة أبدأ المكالمة دلوقتي. جرّبي تاني بعد شوية.');
-      setTimeout(function(){ if (CALL.state === 'ended') callEl.classList.remove('on'); }, 2500);
-    }
-  }
-
-  callBtn.addEventListener('click', function(){ startCall(); });
-  endBtn.addEventListener('click', endCall);
-  muteBtn.addEventListener('click', function(){
-    CALL.muted = !CALL.muted;
-    if (CALL.stream){ CALL.stream.getAudioTracks().forEach(function(t){ t.enabled = !CALL.muted; }); }
-    if (CALL.muted) stopPlayback();
-    callUI(CALL.muted ? 'muted' : 'talking', CALL.muted ? 'المايك مقفول' : 'اتكلمي، أنا سامعاكي');
-  });
-
   /* ---------- the brain ---------- */
   function productList(ids){
     ids.forEach(function(id){ addCard(P[id]); });
@@ -964,10 +768,6 @@
     speaking: function(){ return speakingNow; },
     tts: function(t){ speak(t); },
     ttsUrl: function(){ return TTS_URL; },
-    callStart: function(o){ return startCall(o); },
-    callEnd: endCall,
-    callSend: function(b64){ if (CALL.ws && CALL.ws.readyState===1){ CALL.ws.send(JSON.stringify({realtimeInput:{mediaChunks:[{mimeType:'audio/pcm;rate=16000', data:b64}]}})); return true; } return false; },
-    callInfo: function(){ return { state:CALL.state, ready:CALL.ready, model:CALL.model, voice:CALL.voice, audioBytes:CALL.bytesOut, line:callLineEl.textContent, err:CALL.lastError, ms:Date.now()-CALL.tStart }; },
     queue: function(){ return speechQ.slice(); }
   };
 })();
