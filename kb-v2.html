@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أخصائية العناية — auralish</title>
+<meta name="theme-color" content="#f7f1e6">
+<meta name="description" content="أخصائية العناية من auralish: اسأليها عن شعرك، ترد عليك بالصوت وتقولك الروتين والمنتجات المناسبة.">
+<style>
+  :root{
+    --cream:#f8f3e9; --cream2:#fdfaf4; --sand:#efe5d3; --line:#e4d7c2;
+    --brown:#3b2a1e; --brown2:#5b4636; --muted:#8a7561;
+    --gold:#c9a063; --gold2:#b8874a; --green:#3f8f5b;
+    --shadow:0 10px 30px rgba(59,42,30,.12);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;
+    background:var(--cream); color:var(--brown); font-size:16px; line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  body.embed{background:transparent}
+  #app{display:flex;flex-direction:column;height:100dvh;max-width:520px;margin:0 auto;background:var(--cream);position:relative;overflow:hidden}
+  body.embed #app{height:100dvh;max-width:none;border-radius:22px;box-shadow:var(--shadow)}
+
+  header.bar{
+    display:flex;align-items:center;gap:10px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top));
+    background:linear-gradient(180deg,#fdfaf4,#f6efe2);border-bottom:1px solid var(--line);flex:0 0 auto;
+  }
+  .avatar{
+    width:42px;height:42px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+    background:radial-gradient(circle at 30% 25%,#fff7e8,#e8d6b6);border:1px solid #dcc9a7;
+    font-family:Georgia,"Times New Roman",serif;font-size:22px;color:var(--brown);letter-spacing:-1px;
+  }
+  .who{flex:1;min-width:0}
+  .who b{display:block;font-size:16px;font-weight:700;letter-spacing:.2px}
+  .status{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(63,143,91,.15)}
+  .iconbtn{
+    border:1px solid var(--line);background:#fff;color:var(--brown2);width:36px;height:36px;border-radius:50%;
+    display:grid;place-items:center;font-size:17px;cursor:pointer;flex:0 0 auto
+  }
+  .iconbtn.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+
+  main#chat{flex:1 1 auto;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+  .msg{max-width:88%;padding:10px 13px;border-radius:16px;box-shadow:0 1px 2px rgba(59,42,30,.05);white-space:pre-wrap;word-wrap:break-word}
+  .bot{align-self:flex-start;background:#fff;border:1px solid #efe6d6;border-start-start-radius:6px}
+  .me{align-self:flex-end;background:var(--brown);color:#fdf7ec;border-start-end-radius:6px}
+  .msg a{color:var(--gold2);font-weight:600}
+  .typing{align-self:flex-start;background:#fff;border:1px solid #efe6d6;border-radius:16px;padding:12px 14px;display:flex;gap:4px}
+  .typing i{width:6px;height:6px;border-radius:50%;background:#c8b6a0;display:block;animation:bl 1.1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes bl{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+  .card{
+    align-self:flex-start;max-width:92%;background:#fff;border:1px solid #efe6d6;border-radius:18px;padding:13px 14px;
+    box-shadow:0 1px 2px rgba(59,42,30,.05)
+  }
+  .card h4{margin:0 0 2px;font-size:15px}
+  .card .meta{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .card .desc{font-size:14px;margin:0 0 8px}
+  .price{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+  .price b{font-size:17px}
+  .price s{color:var(--muted);font-size:13px}
+  .price .tag{font-size:11.5px;background:#f3ead9;color:var(--brown2);border-radius:999px;padding:2px 8px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer;
+    border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:600;border:1px solid var(--brown);background:var(--brown);color:#fff
+  }
+  .btn.ghost{background:#fff;color:var(--brown);border-color:#dcc9a7}
+
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:6px 14px 2px;flex:0 0 auto;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;background:#fff;border:1px solid #e2d3bb;color:var(--brown2);border-radius:999px;padding:8px 13px;
+    font-size:13px;cursor:pointer;white-space:nowrap
+  }
+  .chip:active{background:#f3ead9}
+
+  form#composer{
+    display:flex;align-items:center;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);background:#fdfaf4;flex:0 0 auto
+  }
+  #text{
+    flex:1;border:1px solid #e2d3bb;background:#fff;border-radius:999px;padding:11px 14px;font:inherit;color:var(--brown);
+    outline:none;min-width:0
+  }
+  #text:focus{border-color:var(--gold)}
+  .send{width:42px;height:42px;border-radius:50%;border:none;background:var(--brown);color:#fff;font-size:18px;cursor:pointer;flex:0 0 auto}
+  .mic{width:42px;height:42px;border-radius:50%;border:1px solid #e2d3bb;background:#fff;color:var(--brown2);font-size:17px;cursor:pointer;flex:0 0 auto}
+  .mic.rec{background:#b8474b;border-color:#b8474b;color:#fff;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(184,71,75,.4)}70%{box-shadow:0 0 0 12px rgba(184,71,75,0)}100%{box-shadow:0 0 0 0 rgba(184,71,75,0)}}
+
+  .foot{font-size:11px;color:var(--muted);text-align:center;padding:0 12px 8px;flex:0 0 auto}
+  .foot a{color:var(--muted)}
+
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* ---- voice call ---- */
+  #call{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:26px 18px max(26px,env(safe-area-inset-bottom));
+    background:radial-gradient(circle at 50% 18%,#4a3526,#2a1d14 70%);color:#fdf7ec}
+  #call.on{display:flex}
+  .callTop{text-align:center}
+  .callTop b{font-size:17px;display:block}
+  .callTop span{font-size:13px;opacity:.75}
+  .orb{width:132px;height:132px;border-radius:50%;margin:18px auto 0;display:grid;place-items:center;
+    background:radial-gradient(circle at 35% 30%,#fff4e2,#e2c79f 60%,#c9a063);
+    font-family:Georgia,serif;font-size:52px;color:#3b2a1e;box-shadow:0 0 0 0 rgba(201,160,99,.5)}
+  .orb.live{animation:orb 2s infinite}
+  @keyframes orb{0%{box-shadow:0 0 0 0 rgba(201,160,99,.45)}70%{box-shadow:0 0 0 26px rgba(201,160,99,0)}100%{box-shadow:0 0 0 0 rgba(201,160,99,0)}}
+  .callStatus{font-size:14.5px;margin-top:16px;min-height:22px;opacity:.95;text-align:center}
+  .callLine{font-size:13px;opacity:.7;margin-top:8px;max-width:320px;text-align:center;line-height:1.6}
+  .callBtns{display:flex;gap:14px;align-items:center}
+  .callBtn{width:60px;height:60px;border-radius:50%;border:none;font-size:22px;cursor:pointer;display:grid;place-items:center}
+  .callEnd{background:#b8474b;color:#fff}
+  .callMute{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  .callMute.off{background:#fdf7ec;color:#3b2a1e}
+
+  @media (min-width:560px){
+    body:not(.embed){background:radial-gradient(circle at 20% 0%,#fdf8ee,#efe4d1 60%,#e6d8c2)}
+    body:not(.embed) #app{margin:18px auto;height:calc(100dvh - 36px);border-radius:26px;box-shadow:0 24px 60px rgba(59,42,30,.18);border:1px solid #e8dcc8}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <div class="avatar" aria-hidden="true">a</div>
+    <div class="who">
+      <b>أخصائية العناية</b> <span style="font-size:11px;opacity:.7;font-weight:400">نسخة تجريبية</span>
+      <span class="status"><span class="dot"></span><span id="statusTxt">متواجدة لمساعدتك الآن</span></span>
+    </div>
+    <button class="iconbtn" id="callBtn" title="اتصال بالأخصائية" aria-label="اتصال بالأخصائية">📞</button>
+    <button class="iconbtn on" id="voiceBtn" title="تشغيل/إيقاف الصوت" aria-pressed="true">🔊</button>
+    <button class="iconbtn" id="closeBtn" title="إغلاق" style="display:none">✕</button>
+  </header>
+
+  <main id="chat" aria-live="polite"></main>
+
+  <div class="chips" id="chips"></div>
+
+  <form id="composer" autocomplete="off">
+    <button type="button" class="mic" id="micBtn" title="اتكلمي">🎙️</button>
+    <input id="text" placeholder="اكتبي أو اتكلمي…" aria-label="رسالتك" enterkeyhint="send">
+    <button class="send" id="sendBtn" type="submit" aria-label="إرسال">↑</button>
+  </form>
+  <div class="foot">أسعار وبيانات من <a href="https://auralisheg.com" target="_blank" rel="noopener">auralisheg.com</a> — آخر تحديث ٤ ديسمبر ٢٠٢٦</div>
+
+  <div id="call" role="dialog" aria-label="مكالمة صوتية مع الأخصائية">
+    <div class="callTop">
+      <b>أخصائية العناية</b>
+      <span>auralish · مكالمة صوتية</span>
+    </div>
+    <div class="orb" id="orb">a</div>
+    <div>
+      <div class="callStatus" id="callStatus">بجهز المكالمة…</div>
+      <div class="callLine" id="callLine"></div>
+    </div>
+    <div class="callBtns">
+      <button type="button" class="callBtn callMute" id="muteBtn" title="كتم المايك">🎙️</button>
+      <button type="button" class="callBtn callEnd" id="endBtn" title="إنهاء المكالمة">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- mode ---------- */
+  var params = new URLSearchParams(location.search);
+  var EMBED = params.has('embed') || (window.self !== window.top);
+  if (EMBED) document.body.classList.add('embed');
+
+  /* ---------- knowledge base (verified from auralisheg.com, Dec 4 2026) ---------- */
+  var WA = '201033355997';
+  var SITE = 'https://auralisheg.com';
+  var P = {
+    mask: {
+      name:'ماسك التنعيم وإصلاح الشعر', size:'٢٥٠ مل', price:1200,
+      url:SITE+'/product/frizz-control-repair-hair-mask',
+      desc:'علاج أسبوعي بالبروتين ينعّم ويصلّح التلف والهيشان.',
+      use:'بعد الشامبو نشّفي الشعر شوية بالمنشفة، وزّعي كمية مناسبة من النص للأطراف (وكمية زيادة على الأطراف التالفة)، سيبيه ١٠–١٥ دقيقة، وبعدها اشطفيه كويس.',
+      howOften:'مرة أو مرتين بالأسبوع.',
+      ing:'كيراتين وحرير وقمح وذرة وصويا مُحلَّلة + زيت أفوكادو ومرطبات نباتية.',
+      why:'البروتينات منخفضة الجزيئات بتملأ المناطق التالفة في الشعرة وتصلّحها من الداخل، وزيت الأفوكادو والمرطبات النباتية بيدّوا ترطيب وتغذية، فالشعر الجاف والمتجعّد بيبقى ناعم وانسيابي وأسهل في التصفيف.',
+      eda:'COSMNRC26126300',
+      lasts:'بيكفي تقريبًا من شهر ونص لشهرين'
+    },
+    serum: {
+      name:'سيروم الكيراتين بالزيت', size:'٤٥ مل', price:1200,
+      url:SITE+'/product/keratin-hair-oil-serum',
+      desc:'زيت تثبيت خفيف يقفل الأطراف المتقصّفة ويبرز اللمعان.',
+      use:'بعد الشامبو جفّفي الشعر شوية، ضغطة واحدة على راحة إيدك ووزّعيها على الشعر الرطب من النص للأطراف. وكمية صغيرة قبل الاستشوار أو المكواة.',
+      howOften:'يوميًا على الأطراف.',
+      ing:'كيراتين منخفض الجزيئات + زيوت جوز هند وكاميليا وماكاداميا وأرغان وأفوكادو + مستخلصات وبروتينات حبوب وأحماض أمينية.',
+      why:'قوامه زيتي خفيف غير لزج، بيمتصّ بسرعة وبيهدّي التجعد فورًا، وبيرجّع مرونة الشعر وحيويته مع لمعان من غير ثقل.',
+      eda:'COSMNRC26126386',
+      lasts:'بيكفي شهور، لأن الاستخدام ضغطة يوميًا'
+    },
+    shampoo: {
+      name:'شامبو كلاود ويب المقاوم لتساقط الشعر', size:'٧٤٠ مل', price:1150, was:1500,
+      url:SITE+'/product/cloud-whip-anti-hair-loss-shampoo',
+      desc:'تنظيف المسام وتقوية فروة الرأس وتنشيط الجذور.',
+      use:'كمية مناسبة على شعر وفروة مبلولين، دلّكي الفروة بلطف دقيقة–دقيقتين، وبعدها اشطفي كويس.',
+      howOften:'مع كل غسلة.',
+      ing:'حمض الساليسيليك، ديكسبانثينول، كافيين، بيوتين.',
+      why:'حمض الساليسيليك بينظّف المسام، والكافيين والبيوتين بيدعّموا الفروة والجذور — فالشعر بيلاقي بيئة أنضف وأقوى ينمو فيها.',
+      eda:'',
+      lasts:'٧٤٠ مل بيكفي فترة طويلة'
+    },
+    set: {
+      name:'مجموعة إصلاح الشعر بالكيراتين', size:'الماسك ٢٥٠ مل + السيروم ٤٥ مل', price:2400, wf:1990,
+      url:SITE+'/product/auralish-keratin-repair-set',
+      desc:'الروتين الكامل — الماسك والسيروم معًا بسعر مميّز.',
+      use:'الماسك مرة أو مرتين بالأسبوع من النص للأطراف ١٠–١٥ دقيقة وبعدها شطف، والسيروم قطرة–قطرتين يوميًا على شعر رطب أو ناشف.',
+      howOften:'الماسك مرة–مرتين بالأسبوع، والسيروم يوميًا.',
+      ing:'نفس مكونات الماسك والسيروم.',
+      why:'الماسك بيعالج ويغذّي، والسيروم بيحافظ على النتيجة بين الغسلات ويحمي الأطراف من الحرارة.',
+      eda:'COSMNRC26126300',
+      lasts:'الماسك شهر ونص–شهرين، والسيروم شهور'
+    },
+    trio: {
+      name:'الروتين الثلاثي المتكامل', size:'شامبو ٧٤٠ مل + ماسك ٢٥٠ مل + سيروم ٤٥ مل', price:2950, was:3900,
+      url:SITE+'/shop',
+      desc:'الشامبو والماسك والسيروم — الروتين الكوري الكامل في مجموعة واحدة.',
+      use:'الشامبو للغسيل مع تدليك الفروة، الماسك مرة–مرتين بالأسبوع ١٠–١٥ دقيقة وبعدها شطف، والسيروم يوميًا قطرة–قطرتين على الأطراف.',
+      howOften:'الشامبو مع كل غسلة، الماسك مرة–مرتين بالأسبوع، السيروم يوميًا.',
+      ing:'مكونات الشامبو + الماسك + السيروم.',
+      why:'بيغطي التلات خطوات كاملة: تنظيف الفروة، علاج وتغذية الشعر، وحماية ولمعان يومي — وده اللي بيعمل الفرق الكبير.',
+      eda:'COSMNRC26126300',
+      lasts:'بيغطي روتين كامل لشهور'
+    }
+  };
+  var PROMO = {code:'SHAHD10', single:150, routine:350};
+  var WF = 'عرض الجمعة البيضاء اللي على الموقع دلوقتي: الروتين الكامل ١,٩٩٠ ج.م بدل ٢,٤٠٠ + شحن مجاني.';
+
+  function egp(n){ return n.toLocaleString('en-US') + ' ج.م'; }
+
+  /* ---------- text normalisation ---------- */
+  function norm(s){
+    return (s||'').toString().toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640]/g,'')      // diacritics + tatweel
+      .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+      .replace(/[^\p{L}\p{N}\s%]/gu,' ')
+      .replace(/\s+/g,' ').trim();
+  }
+  function has(t, words){ for (var i=0;i<words.length;i++){ if (t.indexOf(words[i])>-1) return true; } return false; }
+
+  var W = {
+    greet:['سلام','اهلا','هاي','هلا','مرحبا','صباح','مساء','ازيك','عامل'],
+    thanks:['شكرا','تسلم','ميرسي','ثانكس','ربنا يكرمك','مشكوره'],
+    frizz:['هيشان','هايش','بيهيش','هيش','منفوش','تجعد','مجعد','كيرلي','كيرلى','مموج','تشعث','frizz','curly','wavy','بوش','منكوش','يتشعث'],
+    dry:['ناشف','جاف','جفاف','باهت','مطفي','مش ناعم','نشفان','مقصف','خشن','يتشرب','بيمتص'],
+    damage:['تقصف','متقصف','تلف','تالف','تاب','حراره','استشوار','مكواه','سيشوار','صبغه','مصبوغ','بلياج','هايلايت','بروتين','كيراتين','تريتمنت','بحر','شمس','ملح','تكسير','بينكسر','بيكسر','اطراف','اطرف'],
+    loss:['تساقط','بيسقط','بتسقط','سقوط','خفيف','فراغات','صلع','بيقع','بتقع','بقع'],
+    dandruff:['قشره','قشور','حكه','هرش','دهني','مسام','فروه','حبوب','التهاب','قشريه'],
+    fine:['رفيع','خفيف جدا','شعر قليل','باهت وخفيف','مش كثيف','بيطير'],
+    grow:['يطول','اطول','نمو','بيطول','ببطء','طويل ببطء'],
+    price:['سعر','بكام','بكم','ثمن','تكلفه','اسعار','السعر','كام جنيه','كام ج.م','سعرها','بكام ده'],
+    priceObj:['غالي','غاليه','مش هقدر','ميزانيه','تقيل عليا','مش رخيص','كده كتير','استغلال','اوفر برايس'],
+    shipping:['شحن','توصيل','بيوصل','يوصل','كام يوم','دليفري','محافظات','اسكندريه','القاهره','الجيزه','المنصوره','الشحن بكام','مصاريف الشحن','بيوصل امتي'],
+    pay:['دفع','كاش','الاستلام','انستاباي','instapay','فودافون','فودافون كاش','فيزا','تقسيط','محفظه','الدفع'],
+    returns:['ارجاع','استبدال','استرجاع','ترجيع','فلوسي','رجع','مرتجع'],
+    offer:['عرض','خصم','كود','جمعه بيضاء','اوفر','تخفيض','برومو','shahd','شهد','عروض','كوبون'],
+    usage:['طريقه','استخدام','استعمال','استخدم','خطوات','بحط','احط','اغسل','احطه','بحطه','ادلك','اسيب','سيبه','اشطف','اشطفه'],
+    howoften:['كل قد ايه','كام مره','مره في الاسبوع','كل يوم','يوميا','بينفع كل يوم','كل اد ايه','مده الاستخدام'],
+    order_steps:['ترتيب','ابدأ بايه','ابدا بايه','اول حاجه','قبل ايه','بعد ايه','الخطوات','الخطوه الاولي'],
+    ing:['مكونات','مكون','فيه ايه','ساليسيليك','بيوتين','كافيين','بارابين','سلفات','سيليكون'],
+    safety:['حامل','حمل','رضاعه','حساسيه','حساس','مرض','طبيب','دكتور','دوا','التهاب شديد','ثعلبه','قشره شديده','فروه مؤلمه','الم في الفروه','جرح'],
+    kids:['اطفال','طفل','بنتي','عمر','سن','سنه','سنين'],
+    size:['حجم','كام مل','يكفي','يدوم','شهر','شهرين','عبوه','بتخلص'],
+    results:['نتيجه','نتائج','بيبان','مفعول','بيجيب نتيجه','بينفع فعلا','مضمون','فرق واضح','مش شايفه فرق'],
+    compare:['الفرق','افرق بين','الفرق ايه','احسن ايه','افضل ايه','اختار ايه','ايه الفرق','مجموعه ولا','ولا الروتين'],
+    origin:['اصلي','اصليه','كوري','كوريا','صنع فين','منين','مستورد','مضمون اصلي','تقليد','مقلد','توكيل','مرخص','هيئه الدوا'],
+    greasy:['هيبان دهني','هيبقي دهني','هيبقى دهني','هيثقل','هيتقل','ثقيل','لزج','بيسد المسام','هيخنق','هيبوظ شعري','هيوقع شعري'],
+    oilyScalp:['شعري دهني','شعري بيتدهن','بتدهن بسرعه','فروه دهنيه','دهنيه جدا'],
+    chem:['كيماويات','مواد كيميائيه','مضر','بيضر','يضر','امن','مؤذي','خالي من','سم'],
+    order:['طلب','اطلب','اشتري','اوردر','عايزه اشتري','ازاي اشتري','شراء','عربيه','سله','ابعت','اوردری'],
+    contact:['واتساب','رقم','تواصل','ايميل','اتصال','محادثه','مسج','فيسبوك','انستجرام'],
+    routine:['روتين','انسب روتين','روتيني','ايه الروتين','ايه النظام','ارشحلي','ترشيحي','تنصحيني'],
+    who:['مين','انتي','انت','اسمك','بتعملي ايه','انتي بوت','روبوت'],
+    smell:['ريحه','رايحه','رِيحَة','عطر','فواح','smell','ريحة'],
+    after:['وصلني','استلمت','وصل الطلب','جالي','بدأت استخدم','بدات استخدم','استخدمته ومفيش','مش شايفه نتيجه']
+  };
+
+  /* ---------- conversation state ---------- */
+  var state = {concern:null, topic:null, lastProducts:[], greeted:false, turns:0, asked:{}, pending:null, hairType:null, dyed:false, treated:false, scalp:null};
+
+  /* ---------- chat rendering ---------- */
+  var chat = document.getElementById('chat');
+  var chipsEl = document.getElementById('chips');
+  var form = document.getElementById('composer');
+  var input = document.getElementById('text');
+
+  function el(tag, cls, txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+  function scrollDown(){ requestAnimationFrame(function(){ chat.scrollTop = chat.scrollHeight; }); }
+
+  function addBot(html, opts){
+    opts = opts || {};
+    var m = el('div','msg bot');
+    m.innerHTML = html;
+    chat.appendChild(m); scrollDown();
+    if (opts.speak !== false) speak(m.innerText);
+    return m;
+  }
+  function addMe(txt){
+    var m = el('div','msg me'); m.textContent = txt; chat.appendChild(m); scrollDown();
+  }
+  function addCard(p, tagText){
+    var c = el('div','card');
+    var h = el('h4',null,p.name); c.appendChild(h);
+    var meta = el('div','meta', p.size + ' · auralish'); c.appendChild(meta);
+    c.appendChild(el('p','desc', p.desc));
+    var pr = el('div','price');
+    var b = el('b',null,egp(p.wf || p.price)); pr.appendChild(b);
+    if (p.wf && p.wf < p.price){ pr.appendChild(el('s',null,egp(p.price))); pr.appendChild(el('span','tag','عرض الجمعة البيضاء')); }
+    else if (p.was){ pr.appendChild(el('s',null,egp(p.was))); }
+    c.appendChild(pr);
+    var row = el('div','row');
+    var wa = el('a','btn','اطلبي على واتساب');
+    wa.href = 'https://wa.me/'+WA+'?text='+encodeURIComponent('عايزة أطلب: '+p.name+' — '+egp(p.wf||p.price));
+    wa.target='_blank'; wa.rel='noopener';
+    var det = el('a','btn ghost','التفاصيل');
+    det.href = p.url; det.target='_blank'; det.rel='noopener';
+    row.appendChild(wa); row.appendChild(det);
+    c.appendChild(row);
+    chat.appendChild(c); scrollDown();
+  }
+  function setChips(list){
+    chipsEl.innerHTML='';
+    (list||[]).forEach(function(t){
+      var b = el('button','chip',t); b.type='button';
+      b.addEventListener('click', function(){ send(t); });
+      chipsEl.appendChild(b);
+    });
+  }
+  function typing(){
+    var t = el('div','typing'); t.innerHTML='<i></i><i></i><i></i>'; chat.appendChild(t); scrollDown(); return t;
+  }
+
+  /* ---------- voice out: Gemini TTS via Cloudflare Worker (browser TTS as fallback) ---------- */
+  var TTS_URL = 'https://auralish-voice.abd88926.workers.dev/tts';
+  var TTS_VOICE = 'Sulafat';
+  var TTS_MODEL = 'gemini-3.1-flash-tts-preview'; /* change to gemini-3.1-flash-tts-preview or gemini-3.8-flash-tts to switch */
+  var voiceOn = true;
+  var voiceBtn = document.getElementById('voiceBtn');
+  var voices = [];
+  function loadVoices(){ try{ voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }catch(e){ voices=[]; } }
+  loadVoices();
+  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = loadVoices;
+
+  function pickVoice(){
+    var ar = voices.filter(function(v){ return /^ar\b|^ar-/i.test(v.lang); });
+    if (!ar.length) return null;
+    var order = ['ar-EG','ar_EG','ar-SA','ar-JO','ar-AE'];
+    for (var i=0;i<order.length;i++){
+      for (var j=0;j<ar.length;j++){ if (ar[j].lang.replace('_','-').toLowerCase().indexOf(order[i].toLowerCase())===0) return ar[j]; }
+    }
+    for (var k=0;k<ar.length;k++){ if (/maged|siri|hala|zariyah|laila|majed/i.test(ar[k].name)) return ar[k]; }
+    return ar[0];
+  }
+  var lastSpoken = '';
+  var noVoiceHintShown = false;
+  function voiceHintOnce(){
+    if (noVoiceHintShown) return;
+    noVoiceHintShown = true;
+    var h = el('div','foot','الصوت مش شغال على الجهاز ده. جرّبي تفتحي الصفحة على متصفح تاني، أو اكتبي سؤالك وأنا برد عليك.');
+    chat.appendChild(h); scrollDown();
+  }
+
+  var audioCtx = null, currentSrc = null;
+  var ttsCache = {}, ttsPending = {};
+  var speechQ = [], speakingNow = false, speechGen = 0, speechStart = 0;
+
+  function ac(){
+    if (!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try{ audioCtx = new AC(); }catch(e){ return null; }
+    }
+    if (audioCtx.state === 'suspended'){ try{ audioCtx.resume(); }catch(e){} }
+    return audioCtx;
+  }
+
+  function cleanForSpeech(t){
+    return (t||'')
+      .replace(/https?:\/\/\S+/g,' ')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ')
+      .replace(/[*_#>`|]/g,' ')
+      .replace(/\s+/g,' ')
+      .trim();
+  }
+
+  function b64bytes(b64){
+    var bin = atob(b64), n = bin.length, out = new Uint8Array(n);
+    for (var i=0;i<n;i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function ttsOnce(clean){
+    var ctl = null;
+    try{ ctl = new AbortController(); }catch(e){}
+    var opts = {
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body: JSON.stringify({ text: clean.slice(0, 900), voice: TTS_VOICE, model: TTS_MODEL })
+    };
+    if (ctl) opts.signal = ctl.signal;
+    var timer = setTimeout(function(){ try{ if (ctl) ctl.abort(); }catch(e){} }, 20000);
+    return fetch(TTS_URL, opts).then(function(r){ return r.json(); }).then(function(d){
+      clearTimeout(timer);
+      if (!d || !d.audio) throw new Error('no_audio');
+      var rate = 24000;
+      var m = /rate=(\d+)/.exec(d.mime || '');
+      if (m) rate = parseInt(m[1], 10) || 24000;
+      return { pcm: b64bytes(d.audio), rate: rate };
+    }).catch(function(){ clearTimeout(timer); return null; });
+  }
+
+  function ttsFetch(clean){
+    if (ttsCache[clean]) return Promise.resolve(ttsCache[clean]);
+    if (ttsPending[clean]) return ttsPending[clean];
+    /* one quiet retry: the free TTS tier answers 429 in short bursts and clears in seconds */
+    var pr = ttsOnce(clean).then(function(out){
+      if (out) return out;
+      return new Promise(function(res){ setTimeout(res, 1400); }).then(function(){ return ttsOnce(clean); });
+    }).then(function(out){
+      if (out) ttsCache[clean] = out;
+      return out;
+    });
+    ttsPending[clean] = pr;
+    return pr;
+  }
+
+  function playPcm(obj, done){
+    var c = ac();
+    if (!c || !obj){ if (done) done(); return; }
+    var fired = false;
+    function finish(){ if (fired) return; fired = true; if (done) done(); }
+    try{
+      var bytes = obj.pcm, n = Math.floor(bytes.length/2);
+      var rate = obj.rate || 24000;
+      var buf = c.createBuffer(1, n, rate);
+      var ch = buf.getChannelData(0);
+      var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      for (var i=0;i<n;i++) ch[i] = dv.getInt16(i*2, true) / 32768;
+      var src = c.createBufferSource();
+      src.buffer = buf; src.connect(c.destination);
+      src.onended = function(){ if (currentSrc === src) currentSrc = null; finish(); };
+      currentSrc = src;
+      src.start(0);
+      /* watchdog: onended can be missed (suspended audio, backgrounded tab, iOS) */
+      setTimeout(finish, Math.round((n / rate) * 1000) + 900);
+    }catch(e){ finish(); }
+  }
+
+  function speakBrowser(text, done){
+    if (!window.speechSynthesis){ voiceHintOnce(); if (done) done(); return; }
+    var v = pickVoice();
+    if (!v){ voiceHintOnce(); if (done) done(); return; }
+    try{
+      var fired = false;
+      function finish(){ if (fired) return; fired = true; if (done) done(); }
+      var u = new SpeechSynthesisUtterance(text);
+      u.voice = v; u.lang = v.lang;
+      u.rate = 0.98; u.pitch = 1.03; u.volume = 1;
+      u.onend = finish;
+      u.onerror = finish;
+      speechSynthesis.speak(u);
+      setTimeout(finish, (text || '').length * 95 + 3000);
+    }catch(e){ if (done) done(); }
+  }
+
+  function speechDone(myGen){
+    if (myGen !== speechGen) return;
+    speakingNow = false; speechStart = 0; pump();
+  }
+
+  function pump(){
+    if (speakingNow){
+      /* hard guard: a wedged playback must never block every later reply */
+      if (speechStart && Date.now() - speechStart > 45000){ speakingNow = false; speechStart = 0; }
+      else return;
+    }
+    if (!speechQ.length) return;
+    var clean = speechQ.shift();
+    speakingNow = true; speechStart = Date.now();
+    var myGen = speechGen;
+    ttsFetch(clean).then(function(obj){
+      if (myGen !== speechGen){ speakingNow = false; speechStart = 0; return; }
+      if (!obj){
+        speakBrowser(clean, function(){ speechDone(myGen); });
+        return;
+      }
+      playPcm(obj, function(){ speechDone(myGen); });
+    });
+  }
+
+  function speak(text){
+    var clean = cleanForSpeech(text);
+    if (!clean) return;
+    lastSpoken = clean;
+    if (!voiceOn) return;
+    ttsFetch(clean);
+    speechQ.push(clean);
+    pump();
+  }
+
+  function stopSpeaking(){
+    speechGen++;
+    speechQ = [];
+    speakingNow = false; speechStart = 0;
+    if (currentSrc){ try{ currentSrc.stop(); }catch(e){} currentSrc = null; }
+    try{ if (window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+  }
+
+  voiceBtn.addEventListener('click', function(){
+    voiceOn = !voiceOn;
+    voiceBtn.classList.toggle('on', voiceOn);
+    voiceBtn.setAttribute('aria-pressed', voiceOn ? 'true':'false');
+    voiceBtn.textContent = voiceOn ? '🔊' : '🔇';
+    if (!voiceOn) stopSpeaking();
+    else speak('الصوت شغال، اسأليني عن شعرك.');
+  });
+
+  /* ---------- voice in ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var micBtn = document.getElementById('micBtn');
+  var recog = null, recOn = false;
+  if (!SR){ micBtn.style.display='none'; }
+  else {
+    micBtn.addEventListener('click', function(){
+      if (recOn && recog){ try{ recog.stop(); }catch(e){} return; }
+      try{
+        recog = new SR();
+        recog.lang = 'ar-EG';
+        recog.interimResults = true;
+        recog.maxAlternatives = 1;
+        recog.continuous = false;
+        var got = '';
+        recog.onstart = function(){ recOn = true; micBtn.classList.add('rec'); };
+        recog.onresult = function(ev){
+          var txt = '';
+          for (var i=ev.resultIndex;i<ev.results.length;i++){ txt += ev.results[i][0].transcript; }
+          if (txt) { input.value = txt.trim(); got = txt.trim(); }
+        };
+        recog.onerror = function(ev){
+          recOn = false; micBtn.classList.remove('rec');
+          if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed'){
+            addBot('الميكروفون مقفول من إعدادات المتصفح. افتحي الإذن من أيقونة القفل جنب العنوان، أو اكتبي سؤالك وأنا برد عليك بالصوت.', {speak:false});
+          }
+        };
+        recog.onend = function(){
+          recOn = false; micBtn.classList.remove('rec');
+          if (got){ var t = got; got=''; input.value=''; send(t); }
+        };
+        recog.start();
+      }catch(e){ recOn=false; micBtn.classList.remove('rec'); }
+    });
+  }
+
+  /* ---------- turn-based call screen (flag-gated; no Live API needed) ---------- */
+  var ENABLE_CALL = true;      /* flip to false to hide the call button entirely */
+  var callBtn = document.getElementById('callBtn');
+  var callEl = document.getElementById('call');
+  var orbEl = document.getElementById('orb');
+  var callStatusEl = document.getElementById('callStatus');
+  var callLineEl = document.getElementById('callLine');
+  var muteBtn = document.getElementById('muteBtn');
+  var endBtn = document.getElementById('endBtn');
+  var CALLSTATE = 'idle';
+
+  if (!ENABLE_CALL) callBtn.style.display = 'none';
+
+  function callState(state, msg){
+    CALLSTATE = state;
+    callEl.classList.toggle('on', state !== 'idle' && state !== 'ended');
+    orbEl.classList.toggle('live', state === 'listening' || state === 'speaking' || state === 'greeting');
+    if (msg) callStatusEl.textContent = msg;
+    muteBtn.textContent = state === 'muted' ? '🔇' : '🎙️';
+  }
+
+  function speechIdle(cb){
+    var n = 0;
+    var t = setInterval(function(){
+      n++;
+      if ((!speakingNow && (!speechQ || !speechQ.length)) || n > 120){ clearInterval(t); cb(); }
+    }, 200);
+  }
+
+  var REC = { r:null };
+  function stopRecog(){
+    if (REC.r){ try{ REC.r.onend = null; REC.r.abort(); }catch(e){} REC.r = null; }
+  }
+
+  function openMic(){
+    if (CALLSTATE === 'ended' || CALLSTATE === 'idle') return;
+    if (!SR){ callState('muted', 'الميكروفون مش مدعوم في المتصفح ده. اقفلي المكالمة واكتبي سؤالك في الشات، وأنا برد عليك بالصوت.'); return; }
+    stopRecog();
+    try{
+      var r = new SR();
+      r.lang = 'ar-EG'; r.interimResults = false; r.continuous = false; r.maxAlternatives = 1;
+      var got = '';
+      r.onstart = function(){ callState('listening', 'اتكلمي… أنا سامعاكي'); };
+      r.onresult = function(ev){
+        var t = '';
+        for (var i=ev.resultIndex;i<ev.results.length;i++){ t += ev.results[i][0].transcript; }
+        got = (t||'').trim();
+      };
+      r.onerror = function(ev){
+        if (ev.error === 'no-speech'){
+          callState('listening', 'مش سامعاكي… اتكلمي تاني');
+          setTimeout(function(){ if (CALLSTATE === 'listening') openMic(); }, 800);
+        } else if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed'){
+          callState('muted', 'الميكروفون مقفول. افتحي إذن المايك للموقع، وبعدها دوسي على 🎙️ تاني عشان أسمعك.');
+        } else if (ev.error === 'aborted'){
+          /* ignore */
+        } else {
+          callState('listening', 'حصلت مشكلة في السماع، جرّبي تاني');
+        }
+      };
+      r.onend = function(){
+        REC.r = null;
+        if (got) handleUserSpeech(got);
+      };
+      REC.r = r;
+      r.start();
+    }catch(e){
+      callState('muted', 'مش عارفة أفتح الميكروفون. دوسي على 🎙️ تاني، أو اقفلي المكالمة واكتبي سؤالك في الشات.');
+    }
+  }
+
+  function handleUserSpeech(text){
+    addMe(text);
+    callLineEl.textContent = 'إنتي: ' + text;
+    callState('thinking', 'بفكر…');
+    stopSpeaking();
+    setTimeout(function(){
+      try{ answer(text); }catch(e){}
+      callLineEl.textContent = '';
+      callState('speaking', 'بتتكلم…');
+      speechIdle(function(){
+        if (CALLSTATE === 'speaking' || CALLSTATE === 'thinking'){ callLineEl.textContent = ''; openMic(); }
+      });
+    }, 250);
+  }
+
+  function startTurnCall(){
+    if (CALLSTATE === 'greeting' || CALLSTATE === 'listening' || CALLSTATE === 'thinking' || CALLSTATE === 'speaking') return;
+    voiceOn = true;
+    voiceBtn.classList.add('on'); voiceBtn.setAttribute('aria-pressed','true'); voiceBtn.textContent = '🔊';
+    /* unlock audio inside the tap (iOS needs a gesture before any later playback) */
+    try{ var c0 = ac(); if (c0){ var b0 = c0.createBuffer(1, 1, 22050); var s0 = c0.createBufferSource(); s0.buffer = b0; s0.connect(c0.destination); s0.start(0); } }catch(e){}
+    callEl.classList.add('on');
+    callLineEl.textContent = '';
+    callState('greeting', 'بترن…');
+    stopSpeaking();
+    speak('أهلاً بيكي يا قمر، أنا أخصائية العناية من أورالِش. قولي لي عن شعرك، وإيه أكتر حاجة مضايقاكي فيه؟');
+    speechIdle(function(){
+      if (CALLSTATE === 'greeting'){ callLineEl.textContent = ''; openMic(); }
+    });
+  }
+
+  function endTurnCall(){
+    stopRecog();
+    stopSpeaking();
+    callState('ended', 'انتهت المكالمة');
+    orbEl.classList.remove('live');
+    setTimeout(function(){
+      callEl.classList.remove('on');
+      CALLSTATE = 'idle';
+    }, 1200);
+  }
+
+  callBtn.addEventListener('click', startTurnCall);
+  endBtn.addEventListener('click', endTurnCall);
+  muteBtn.addEventListener('click', function(){
+    if (CALLSTATE === 'muted'){
+      openMic();
+    } else {
+      stopRecog();
+      stopSpeaking();
+      callState('muted', 'المايك مقفول — دوسي على المايك تاني عشان تكملي');
+    }
+  });
+
+  /* ---------- the brain ---------- */
+  function productList(ids){
+    ids.forEach(function(id){ addCard(P[id]); });
+    state.lastProducts = ids;
+  }
+
+  function profile(t){
+    if (has(t,['ناعم','مفرود','املس'])) state.hairType = 'straight';
+    else if (has(t,['كيرلي','كيرلى','حلزون','كيرل'])) state.hairType = 'curly';
+    else if (has(t,['مموج','ويفي','موج'])) state.hairType = 'wavy';
+    if (has(t,['مصبوغ','صبغه','بلياج','هايلايت','صبغتها'])) state.dyed = true;
+    if (has(t,['كيراتين','بروتين','تريتمنت'])) state.treated = true;
+    if (has(t,['دهنيه','دهني','بتدهن','فروه دهنيه'])) state.scalp = 'oily';
+    if (has(t,['فروه جافه','جافه','جاف','قشره','قشور','حكه'])) state.scalp = state.scalp || 'dry';
+  }
+
+  function askOnce(key, text, chips){
+    if (state.asked[key]) return false;
+    state.asked[key] = true;
+    state.pending = key;
+    addBot(text);
+    if (chips) setChips(chips);
+    return true;
+  }
+
+  function hairWord(){
+    if (state.hairType === 'curly') return 'شعرك الكيرلي';
+    if (state.hairType === 'wavy') return 'شعرك المموج';
+    if (state.hairType === 'straight') return 'شعرك الناعم';
+    return 'شعرك';
+  }
+
+  function treatedNote(){
+    return (state.dyed || state.treated) ? '\n\nومنتجاتنا خالية من السلفات والبارابين، وآمنة على الشعر المصبوغ والمعالج بالكيراتين.' : '';
+  }
+
+  function guideLoss(t){
+    var roots = has(t,['جذور','جذر','من فوق','فراغات','صلع','من الفروه']);
+    var brk = has(t,['تكسر','تكسير','تقصف','مقصف','اطراف','اطرف','بينكسر','بيكسر','بيتكسر']);
+    if (!roots && !brk){
+      if (askOnce('lossKind','التساقط عندك من الجذور (الشعر بيقع من الفروة نفسها) ولا تكسّر وتقصّف في الأطراف؟ حلّ الاتنين مختلف عندنا.',['من الجذور والفروة','تكسّر وتقصف في الأطراف','مش عارفة بالظبط'])){
+        state.concern='loss'; return;
+      }
+      if (!has(t,['مش عارفه','مش عارف','معرفش','مش متاكده','مش متأكده','مش متاكدة'])) roots = true;
+    }
+    if (roots && !brk){
+      addBot('لو التساقط من الجذور، فالأساس هو شامبو كلاود ويب: حمض الساليسيليك بينظّف المسام، والكافيين والبيوتين بيدعّموا الفروة والجذور. الفكرة إن الفروة تبقى أنضف وأصح، والشعر يلاقي بيئة يقوى فيها.');
+      productList(['shampoo','trio']);
+      addBot('طريقته: على شعر وفروة مبلولين، دلّكي الفروة بلطف دقيقة–دقيقتين، وبعدها اشطفي. و٧٤٠ مل يعني بيكفي فترة طويلة.' + treatedNote());
+      if (has(t,['الولاده','بعد الولاده','رضاعه','نفاس'])){
+        addBot('وبما إنك بتقولي بعد الولادة: التساقط بعد الولادة موضوع شائع، والأفضل دكتورة جلدية تقيّمه لو كان شديد أو مستمر — وأنا بساعدك في العناية بالفروة والشعر من ناحية المنتجات.');
+      }
+      setChips(['وبكام؟','إيه طريقة الاستخدام بالتفصيل؟','أقدر أستخدمه مع الماسك؟']);
+      state.concern='loss'; state.topic='routine';
+      return;
+    }
+    if (brk && !roots){
+      addBot('لو المشكلة تكسّر وتقصّف، فالحل الماسك + السيروم: الماسك بيرجّع البروتين المفقود للشعرة ويقوّيها، والسيروم بيقفل الأطراف ويمنع إنها تتكسر أكتر.');
+      productList(['set']);
+      addBot('واللي مكتوب على الموقع إن النعومة واللمعان وتقليل الهيشان بيبانوا من أول استخدام، والنتيجة بتعمق مع الاستمرار ٣–٤ أسابيع.' + treatedNote());
+      setChips(['وبكام؟','إيه طريقة الاستخدام؟','الشامبو ينفع معاهم؟']);
+      state.concern='loss'; state.topic='routine';
+      return;
+    }
+    addBot('لو الاتنين مع بعض، فالروتين الثلاثي هو اللي بيغطي كل حاجة: الشامبو للفروة والجذور، الماسك للتقصف والتلف، والسيروم للأطراف يوميًا.');
+    productList(['trio']);
+    addBot('وده الاختيار الأنسب لو مش متأكدة من السبب الأساسي، لأنه بيشتغل على الفروة والشعرة مع بعض.' + treatedNote());
+    setChips(['بكام الروتين الثلاثي؟','إيه طريقة الاستخدام؟','الشحن كام يوم؟']);
+    state.concern='loss'; state.topic='routine';
+  }
+
+  function guideDandruff(t){
+    var oily = has(t,['دهنيه','دهني','ملتصقه','التصق','زيتيه','بتدهن']);
+    var dryFlake = has(t,['ناعمه','جافه','جاف','يتطاير','هايش']);
+    var noFlakes = has(t, W.oilyScalp) && !has(t,['قشره','قشور','حكه','هرش']);
+    if (noFlakes){
+      addBot('لو الفروة دهنية، فالشامبو هو نقطة البداية: حمض الساليسيليك بينظّف المسام والدهون، والكافيين والبيوتين بيدعّموا الفروة — والفروة الأنضف بتبقى أهدى وأقل دهنية.');
+      productList(['shampoo','trio']);
+      addBot('والطريقة بتفرق: دلّكي الفروة نفسها دقيقة–دقيقتين قبل الشطف، ومش لازم تغسلي شعرك أكتر من اللازم — الغسيل الزايد بيرجّع الدهنية أسرع.');
+      if (has(t,['بينشف','ناشف','جاف','جفاف','مقصف','تقصف'])){
+        addBot('وبما إن الأطراف بتنشف، خلي الماسك للأطراف مرة–مرتين بالأسبوع — كده تنظّفي الفروة من غير ما تجففي الشعر أكتر.');
+        productList(['trio']);
+      }
+      setChips(['إيه طريقة الاستخدام؟','بكام الشامبو؟','عندي قشرة كمان']);
+      state.concern='dandruff'; state.topic='routine';
+      return;
+    }
+    if (!oily && !dryFlake){
+      if (askOnce('flakeKind','القشرة عندك ناعمة وجافة (بتتطاير على الكتف) ولا دهنية وملتصقة في الفروة؟',['ناعمة وجافة','دهنية وملتصقة','الاتنين مع بعض'])){
+        state.concern='dandruff'; return;
+      }
+      oily = true;
+    }
+    if (oily && !dryFlake){
+      addBot('للقشرة الدهنية والملتصقة، الشامبو هو الأساس: حمض الساليسيليك بينظّف المسام والدهون المتراكمة، والكافيين والبيوتين بيدعّموا الفروة.');
+      productList(['shampoo','trio']);
+      addBot('والمهم الطريقة: دلّكي الفروة نفسها دقيقة–دقيقتين قبل الشطف، مش الشعر بس.' + treatedNote());
+      setChips(['إيه طريقة الاستخدام؟','بكام الشامبو؟','الشعر المصبوغ ينفع؟']);
+      state.concern='dandruff'; state.topic='routine';
+      return;
+    }
+    if (dryFlake && !oily){
+      addBot('لو القشرة ناعمة وجافة، فالفروة محتاجة ترطيب مش تقشير قوي. الأنسب: الشامبو للفروة + الماسك للشعر، عشان الفروة تتهدّى والشعر يرجع له ترطيبه.');
+      productList(['shampoo','set']);
+      addBot('الماسك بيستخدم مرة–مرتين بالأسبوع، ١٠–١٥ دقيقة وبعدها شطف.' + treatedNote());
+      setChips(['إيه طريقة الاستخدام؟','بكام المجموعة؟','الفرق بين المجموعة والثلاثي؟']);
+      state.concern='dandruff'; state.topic='routine';
+      return;
+    }
+    addBot('لو الاتنين مع بعض، الروتين الثلاثي هو الأنسب: الشامبو ينظّف الفروة، الماسك يرطّب ويغذّي، والسيروم يحافظ على الأطراف.');
+    productList(['trio']);
+    setChips(['بكام الروتين الثلاثي؟','إيه طريقة الاستخدام؟','الشحن كام يوم؟']);
+    state.concern='dandruff'; state.topic='routine';
+  }
+
+  function guideDamage(t){
+    var dye = has(t,['صبغه','مصبوغ','بلياج','هايلايت']);
+    var heat = has(t,['حراره','استشوار','مكواه','سيشوار','مكواة']);
+    if (!dye && !heat){
+      if (askOnce('dmgKind','التلف عندك جاي من إيه أكتر: الصبغة والكيراتين، ولا الحرارة (استشوار ومكواة)؟',['من الصبغة','من الحرارة','من الاتنين'])){
+        state.concern='damage'; return;
+      }
+      dye = true;
+    }
+    if (dye && heat){
+      addBot('لو التلف من الصبغة والحرارة مع بعض، فالماسك هو الأساس (بيرجّع البروتين المفقود) والسيروم بيكمّل الحماية اليومية من الحرارة.');
+      productList(['set']);
+      addBot('الروتين: ماسك مرة–مرتين بالأسبوع ١٠–١٥ دقيقة، وسيروم يوميًا على الأطراف — وكمية صغيرة قبل الاستشوار أو المكواة.');
+      setChips(['وبكام؟','إيه طريقة الاستخدام؟','الشعر المصبوغ ينفع؟']);
+      state.concern='damage'; state.topic='routine';
+      return;
+    }
+    if (dye){
+      addBot('بعد الصبغة الشعر بيخسر بروتين وترطيب، وده اللي بيعمل الخشونة والبهتان. الماسك بيرجّع البروتين (كيراتين وحرير وقمح مُحلَّل)، والسيروم بيقفل الأطراف ويبرز اللمعان.');
+      productList(['set']);
+      addBot('ومنتجاتنا خالية من السلفات والبارابين، فآمنة على الشعر المصبوغ.');
+      setChips(['وبكام؟','إيه طريقة الاستخدام؟','اللون هيثبت أكتر؟']);
+      state.concern='damage'; state.topic='routine';
+      return;
+    }
+    addBot('لو التلف من الحرارة، فالحل هو الماسك للعلاج والسيروم للحماية: السيروم بيتحط كمية صغيرة قبل الاستشوار أو المكواة، وده بيقلل الضرر اليومي.');
+    productList(['set']);
+    setChips(['وبكام؟','إيه طريقة الاستخدام؟','كل قد إيه أعمل الماسك؟']);
+    state.concern='damage'; state.topic='routine';
+  }
+
+  function guideFrizz(t){
+    if (!state.hairType){
+      if (askOnce('frizzType','شعرك ناعم بس بيهيش، ولا مموج/كيرلي؟ ده بيفرق في كمية السيروم اللي تحتاجيها.',['ناعم وبيهيش','مموج','كيرلي'])){
+        state.concern='frizz'; return;
+      }
+    }
+    if (state.hairType === 'curly' || state.hairType === 'wavy'){
+      addBot('للهيشان في ' + hairWord() + '، الماسك هو اللي بيفرق أكتر: بيرطّب ويغذّي، فالشعر بيتحدد من غير خشونة. والسيروم كمية صغيرة على الأطراف وهو رطب عشان يقفل الهيشان.');
+      productList(['set']);
+      addBot('التقييمات على الموقع بتقول إن الكيرلي بقى محدد بدون خشونة، والهيشان قل من أول غسلة.');
+      setChips(['وبكام؟','إيه طريقة الاستخدام؟','السيروم تقيل على الكيرلي؟']);
+      state.concern='frizz'; state.topic='routine';
+      return;
+    }
+    addBot('للهيشان، الثنائي هو الحل: ماسك بروتين أسبوعي ينعّم ويقلل التجعد من جوه، وسيروم خفيف يوميًا يقفل الهيشان من غير ما يثقّل الشعر.');
+    productList(['set','mask']);
+    setChips(['وبكام؟','إيه طريقة الاستخدام؟','الشحن كام يوم؟']);
+    state.concern='frizz'; state.topic='routine';
+  }
+
+  function guideDry(t){
+    addBot('للجفاف والخشونة، الترطيب هو الأساس: الماسك مرة–مرتين بالأسبوع بيرجّع الترطيب والبروتين، والسيروم يوميًا بيحافظ على الأطراف ناعمة ولامعة.');
+    productList(['set']);
+    addBot('ولو الجفاف معاه تقصف كتير، السيروم هو اللي بيقفل الأطراف ويمنع التقصف إنه يكبر.');
+    setChips(['وبكام؟','إيه طريقة الاستخدام؟','كل قد إيه أعمل الماسك؟']);
+    state.concern='dry'; state.topic='routine';
+  }
+
+  function guideFine(t){
+    addBot('لو شعرك رفيع أو خفيف، فأهم حاجة إننا منستعملش كميات كبيرة. الماسك مرة بالأسبوع من النص للأطراف، والسيروم قطرة واحدة بس على الأطراف — مش على الفروة.');
+    productList(['set','mask']);
+    addBot('والسيروم قوامه خفيف غير لزج وبيتصفّى بسرعة، فمش هيبان دهني لو استخدمتيه بالكمية الصح.');
+    setChips(['وبكام؟','إيه طريقة الاستخدام؟','هيبان دهني؟']);
+    state.concern='fine'; state.topic='routine';
+  }
+
+  function answer(raw){
+    var t = norm(raw);
+    state.turns++;
+    profile(t);
+
+    /* 1) safety and medical first */
+    if (has(t, W.safety)){
+      addBot('سؤال مهم 🌿 منتجاتنا للعناية الخارجية بالشعر، ومش أدوية. لو في حمل أو رضاعة، أو حساسية معروفة، أو التهاب شديد أو ألم في الفروة، أو فراغات واضحة، الأفضل دكتورة الجلدية تشوف الحالة الأول وتقولك لو يناسبك.');
+      addBot('ولو حابة أقولك المكونات كاملة عشان تراجعيها معاها.');
+      setChips(['قوليلي المكونات','عندي قشرة ودهنية','إيه أنسب روتين؟']);
+      state.topic='safety';
+      return;
+    }
+
+    /* 2) kids */
+    if (has(t, W.kids)){
+      addBot('الحد الأدنى الموصى بيه على الموقع للأطفال ٩ سنين، وبعد كده برضه راجعي تعليمات العبوة، ولو في حساسية أو مشكلة في الفروة استشيري طبيب.');
+      setChips(['وبكام؟','إيه طريقة الاستخدام؟']);
+      state.topic='kids';
+      return;
+    }
+
+    /* 3) comparing the two bundles */
+    if (has(t, W.compare) && has(t,['سيروم']) && has(t,['ماسك']) && !has(t,['مجموعه','المجموعه','ثلاثي','تلاتي'])){
+      addBot('الاتنين مختلفين في الشغل:\n• الماسك: علاج أسبوعي بالبروتين (كيراتين وحرير وقمح مُحلَّل + زيت أفوكادو) — بيتشطف بعد ١٠–١٥ دقيقة، وبيرجّع الترطيب والبروتين ويقلل الهيشان والتقصف. مرة–مرتين بالأسبوع.\n• السيروم: زيوت وكيراتين منخفض الجزيئات، خفيف غير لزج — بيتحط على الأطراف وهو رطب أو ناشف، ويقفل الأطراف ويبرز اللمعان ويحمي من الحرارة. يوميًا.');
+      addBot('باختصار: الماسك علاج، والسيروم حماية ولمعان يومي. والاتنين مع بعض هما المجموعة.');
+      productList(['mask','serum']);
+      setChips(['بكام الماسك؟','بكام السيروم؟','الفرق بين المجموعة والثلاثي؟']);
+      state.topic='compare';
+      return;
+    }
+    if (has(t, W.compare)){
+      addBot('الفرق باختصار:\n• المجموعة (٢٤٠٠ ج.م، وفي عرض الجمعة البيضاء ١٩٩٠ + شحن مجاني): ماسك ٢٥٠ مل + سيروم ٤٥ مل. مناسبة لو المشكلة في الشعر نفسه: هيشان، جفاف، تقصف، تلف.\n• الروتين الثلاثي (٢٩٥٠ ج.م بدل ٣٩٠٠): نفس الاتنين + شامبو كلاود ويب ٧٤٠ مل. مناسبة لو الفروة داخلة في الموضوع كمان: دهنية، قشرة، تساقط من الجذور.');
+      productList(['set','trio']);
+      addBot('لو مشكلتك في الشعر بس، المجموعة كفاية. لو الفروة كمان، الثلاثي أوفر من إنك تجيبي الشامبو لوحده بعدين.');
+      setChips(['بكام الشامبو لوحده؟','إيه طريقة الاستخدام؟','عايزة أطلب']);
+      state.topic='compare';
+      return;
+    }
+
+    /* 4) shipping */
+    if (has(t, W.shipping)){
+      addBot('بنشحن لكل محافظات مصر، والتوصيل ٢–٤ أيام. الدفع عند الاستلام متاح، وكذلك إنستاباي وفودافون كاش.');
+      addBot('وفي عرض الجمعة البيضاء الحالي: الروتين الكامل ١٩٩٠ ج.م بدل ٢٤٠٠ + شحن مجاني.');
+      setChips(['الإرجاع إزاي؟','بكام الروتين؟','عايزة أطلب']);
+      state.topic='shipping';
+      return;
+    }
+
+    /* 5) payment */
+    if (has(t, W.pay)){
+      addBot('الدفع عند الاستلام متاح لكل الطلبات، وكمان إنستاباي وفودافون كاش. لو حابة تتأكدي من طريقة معيّنة، كلّمي خدمة العملاء على واتساب +٢٠ ١٠٣ ٣٣٥ ٥٩٩٧.');
+      setChips(['الشحن كام يوم؟','الإرجاع إزاي؟','بكام الروتين؟']);
+      state.topic='pay';
+      return;
+    }
+
+    /* 6) returns */
+    if (has(t, W.returns)){
+      addBot('الإرجاع أو الاستبدال خلال ٧ أيام من الاستلام، والعبوة لازم تكون مقفولة ومش مستخدمة.\n• لو المنتج تالف أو فيه عيب: استبدال أو رد كامل مجانًا، وبلّغينا خلال ٤٨ ساعة من الاستلام بصور.\n• لو إرجاع برغبتك والعبوة مقفولة: ١٠٠ ج.م مصاريف شحن تخصم من المبلغ.\n• الرد بيتم خلال ٣–٥ أيام عمل على إنستاباي أو فودافون كاش.');
+      addBot('كلّمي واتساب +٢٠ ١٠٣ ٣٣٥ ٥٩٩٧ برقم الطلب.');
+      setChips(['الشحن كام يوم؟','بكام الروتين؟','عايزة أطلب']);
+      state.topic='returns';
+      return;
+    }
+
+    /* 7) origin and authenticity */
+    if (has(t, W.origin)){
+      addBot('أوراليش مستورد بالكامل من كوريا الجنوبية، ومسجل لدى هيئة الدواء المصرية — أرقام الإخطار على الموقع: الماسك COSMNRC26126300 والسيروم COSMNRC26126386. وكل منتج ليه رقم إخطار خاص بيه.');
+      addBot('والمنتجات خالية من السلفات والبارابين، والتغليف بيتعبّأ يدويًا في دفعات صغيرة.');
+      setChips(['قوليلي المكونات','بكام؟','إيه طريقة الاستخدام؟']);
+      state.topic='origin';
+      return;
+    }
+
+    /* 8) is it harsh / chemicals */
+    if (has(t, W.chem)){
+      addBot('منتجاتنا خالية من السلفات والبارابين. الماسك فيه بروتينات مُحلَّلة (كيراتين، حرير، قمح، ذرة، صويا) وزيت أفوكادو ومرطبات نباتية، والسيروم زيوت نباتية وكيراتين منخفض الجزيئات وأحماض أمينية، والشامبو ساليسيليك وكافيين وبيوتين وديكسبانثينول.');
+      addBot('ولو عندك حساسية من مكوّن معيّن، ابعتيهولي أو راجعيه مع دكتورة الجلدية قبل الاستخدام.');
+      setChips(['قوليلي المكونات كاملة','آمن للشعر المصبوغ؟','بكام؟']);
+      state.topic='chem';
+      return;
+    }
+
+    /* 9) will it make my hair greasy */
+    if (has(t, W.greasy)){
+      addBot('السيروم قوامه زيتي خفيف غير لزج، بيمتصّ بسرعة — والكمية هي الفرق: ضغطة واحدة يوميًا على الأطراف، مش على الفروة. كده مش هيبان دهني.');
+      addBot('والماسك بيتشطف بعد ١٠–١٥ دقيقة، فمش بيسيب ثقل في الشعر. والتقييمات على الموقع بتقول إنه خفيف على الشعر وأبدًا مش دهني.');
+      setChips(['إيه طريقة الاستخدام؟','بكام السيروم؟','شعري رفيع ينفع؟']);
+      state.topic='greasy';
+      return;
+    }
+
+    /* 10) does it really work */
+    if (has(t, W.results)){
+      addBot('اللي مكتوب على الموقع: النعومة واللمعان وتقليل الهيشان بيبانوا من أول استخدام، والنتيجة بتعمق مع الاستمرار ٣–٤ أسابيع.');
+      addBot('والأهم إن الاستمرار هو اللي بيفرق: الماسك مرة–مرتين بالأسبوع والسيروم يوميًا على الأطراف.');
+      setChips(['إيه أنسب روتين لشعري؟','بكام؟','عندي شعر مصبوغ ينفع؟']);
+      state.topic='results';
+      return;
+    }
+
+    /* 11) price objection before plain price */
+    if (has(t, W.priceObj)){
+      addBot('فاهمة 🌿 خليني أحسبهالك بالتفصيل: الماسك ٢٥٠ مل بيكفي شهر ونص–شهرين، والسيروم ٤٥ مل بيكفي شهور لأن الاستخدام ضغطة يوميًا. يعني المجموعة بتقعد معاكي فترة طويلة.');
+      addBot('وفي عرض الجمعة البيضاء: الروتين الكامل ١٩٩٠ ج.م بدل ٢٤٠٠ + شحن مجاني، وكود SHAHD10 بيخصم ١٥٠ ج.م على أي منتج و٣٥٠ ج.م على الروتين الكامل.');
+      productList(['set']);
+      setChips(['بكام الشامبو لوحده؟','الفرق بين المجموعة والثلاثي؟','عايزة أطلب']);
+      state.topic='priceObj';
+      return;
+    }
+
+    /* 12) price */
+    if (has(t, W.price)){
+      var named = null;
+      if (has(t,['ثلاثي','تلاتي'])) named='trio';
+      else if (has(t,['شامبو'])) named='shampoo';
+      else if (has(t,['ماسك'])) named='mask';
+      else if (has(t,['سيروم'])) named='serum';
+      else if (has(t,['مجموعه','المجموعه','طقم','سيت'])) named='set';
+      if (named){
+        var pp = P[named];
+        var line = pp.name + ' — ' + egp(pp.wf || pp.price);
+        if (pp.wf) line += ' في عرض الجمعة البيضاء، بدل ' + egp(pp.price);
+        else if (pp.was) line += ' بدل ' + egp(pp.was);
+        addBot(line + '.\n' + (named==='trio' ? 'وفيه: شامبو ٧٤٠ مل + ماسك ٢٥٠ مل + سيروم ٤٥ مل.' : (named==='set' ? 'وفيه: ماسك ٢٥٠ مل + سيروم ٤٥ مل.' : '')));
+        productList([named]);
+        addBot('وكود SHAHD10 بيخصم ١٥٠ ج.م على أي منتج، و٣٥٠ ج.م على الروتين الكامل.');
+        setChips(['إيه طريقة الاستخدام؟','الشحن كام يوم؟','عايزة أطلب']);
+        state.topic='price';
+        return;
+      }
+      addBot('دي أسعارنا الحالية من الموقع:\n• ماسك التنعيم وإصلاح الشعر ٢٥٠ مل — ١٢٠٠ ج.م\n• سيروم الكيراتين بالزيت ٤٥ مل — ١٢٠٠ ج.م\n• المجموعة (ماسك + سيروم) — ٢٤٠٠ ج.م، وفي عرض الجمعة البيضاء ١٩٩٠ + شحن مجاني\n• شامبو كلاود ويب ٧٤٠ مل — ١١٥٠ ج.م بدل ١٥٠٠\n• الروتين الثلاثي — ٢٩٥٠ ج.م بدل ٣٩٠٠');
+      addBot('وكود SHAHD10: ١٥٠ ج.م خصم على أي منتج، و٣٥٠ ج.م على الروتين الكامل.');
+      if (!state.lastProducts.length) productList(['set','trio']);
+      setChips(['الشحن كام يوم؟','الدفع إزاي؟','إيه أنسب روتين لشعري؟']);
+      state.topic='price';
+      return;
+    }
+
+    /* 13) offers */
+    if (has(t, W.offer)){
+      addBot(WF + '\n\nوكمان كود SHAHD10: ١٥٠ ج.م خصم على أي منتج، و٣٥٠ ج.م على الروتين الكامل — يتحط في السلة قبل الدفع.');
+      productList(['set','trio']);
+      setChips(['بكام الشامبو؟','الشحن كام يوم؟','إيه طريقة الاستخدام؟']);
+      state.topic='offer';
+      return;
+    }
+
+    /* 14) how often */
+    if (has(t, W.howoften)){
+      addBot('الاستخدام:\n• الشامبو: مع كل غسلة.\n• الماسك: مرة أو مرتين بالأسبوع.\n• السيروم: يوميًا على الأطراف.\n\nولو شعرك رفيع أو خفيف، خلي الماسك مرة بالأسبوع والسيروم قطرة واحدة بس.');
+      setChips(['إيه طريقة الاستخدام بالتفصيل؟','بكام؟','عايزة أطلب']);
+      state.topic='howoften';
+      return;
+    }
+
+    /* 16) order of steps */
+    if (has(t, W.order_steps)){
+      addBot('الترتيب الصح: شامبو → ماسك → سيروم.\n• الشامبو الأول عشان ينظّف الفروة.\n• الماسك بعد الشامبو على شعر رطب، من النص للأطراف، ١٠–١٥ دقيقة وبعدها شطف.\n• السيروم آخر خطوة، على شعر رطب أو ناشف، أطراف بس.');
+      addBot('ولو بتحطي سيروم قبل الحرارة، كمية صغيرة جدًا قبل الاستشوار أو المكواة.');
+      setChips(['إيه طريقة الاستخدام بالتفصيل؟','بكام؟','عايزة أطلب']);
+      state.topic='order_steps';
+      return;
+    }
+
+    /* 21) order */
+    if (has(t, W.order)){
+      addBot('أسهل طريقة: اطلبي من الموقع أو على واتساب مباشرة، وبنأكدلك الطلب والدفع عند الاستلام. اختاري اللي يناسبك:');
+      productList(['set','mask','serum','shampoo','trio']);
+      setChips(['بكام؟','الشحن كام يوم؟','الدفع إزاي؟']);
+      state.topic='order';
+      return;
+    }
+
+    /* 15) usage */
+    if (has(t, W.usage)){
+      var p;
+      if (has(t,['سيروم'])) p = P.serum;
+      else if (has(t,['ماسك'])) p = P.mask;
+      else if (has(t,['شامبو'])) p = P.shampoo;
+      else if (has(t,['ثلاثي','تلاتي'])) p = P.trio;
+      else if (has(t,['مجموعه','المجموعه'])) p = P.set;
+      else p = state.lastProducts.length ? P[state.lastProducts[0]] : P.set;
+      if (p === P.mask){
+        addBot('طريقة الماسك خطوة بخطوة:\n١) بعد الشامبو، نشّفي الشعر شوية بالمنشفة عشان الماسك يتشرب.\n٢) وزّعي كمية مناسبة من النص للأطراف، وكمية زيادة على الأطراف التالفة.\n٣) سيبيه ١٠–١٥ دقيقة.\n٤) اشطفيه كويس.\n\nمرة أو مرتين بالأسبوع.');
+        setChips(['بكام الماسك؟','السيروم بعد الماسك؟','الشعر المصبوغ ينفع؟']);
+      } else if (p === P.serum){
+        addBot('طريقة السيروم:\n١) بعد الشامبو، جفّفي الشعر شوية.\n٢) ضغطة واحدة على راحة إيدك ووزّعيها على الشعر الرطب من النص للأطراف.\n٣) وكمية صغيرة قبل الاستشوار أو المكواة.\n\nيوميًا على الأطراف — مش على الفروة.');
+        setChips(['بكام السيروم؟','هيبان دهني؟','الفرق بينه وبين الماسك؟']);
+      } else if (p === P.shampoo){
+        addBot('طريقة الشامبو:\n١) كمية مناسبة على شعر وفروة مبلولين.\n٢) دلّكي الفروة بلطف دقيقة–دقيقتين.\n٣) اشطفي كويس.\n\nومهم تدلّكي الفروة نفسها مش الشعر بس.');
+        setChips(['بكام الشامبو؟','ينفع مع الماسك؟','التساقط هيوقف؟']);
+      } else if (p === P.trio){
+        addBot('الروتين الثلاثي بالترتيب:\n١) الشامبو: غسيل مع تدليك الفروة دقيقة–دقيقتين.\n٢) الماسك: من النص للأطراف ١٠–١٥ دقيقة وبعدها شطف — مرة–مرتين بالأسبوع.\n٣) السيروم: قطرة–قطرتين على الأطراف يوميًا.');
+        setChips(['بكام الروتين الثلاثي؟','الشحن كام يوم؟','عايزة أطلب']);
+      } else {
+        addBot('الروتين بالترتيب:\n١) الشامبو للغسيل.\n٢) الماسك من النص للأطراف ١٠–١٥ دقيقة وبعدها شطف — مرة–مرتين بالأسبوع.\n٣) السيروم قطرة–قطرتين يوميًا على شعر رطب أو ناشف.');
+        setChips(['بكام المجموعة؟','كل قد إيه أعمل الماسك؟','عايزة أطلب']);
+      }
+      state.topic='usage';
+      return;
+    }
+
+    /* 17) ingredients */
+    if (has(t, W.ing)){
+      addBot('المكونات الأساسية:\n• الماسك: كيراتين وحرير وقمح وذرة وصويا مُحلَّلة + زيت أفوكادو ومرطبات نباتية.\n• السيروم: كيراتين منخفض الجزيئات + زيوت جوز هند وكاميليا وماكاداميا وأرغان وأفوكادو + مستخلصات وبروتينات حبوب وأحماض أمينية.\n• الشامبو: حمض الساليسيليك، ديكسبانثينول، كافيين، بيوتين.');
+      addBot('وكلها خالية من السلفات والبارابين.');
+      setChips(['آمن للشعر المصبوغ؟','بكام؟','إيه طريقة الاستخدام؟']);
+      state.topic='ing';
+      return;
+    }
+
+    /* 18) size / how long it lasts */
+    if (has(t, W.size)){
+      addBot('الحجم والاستمرارية:\n• الماسك ٢٥٠ مل — بيكفي تقريبًا شهر ونص لشهرين.\n• السيروم ٤٥ مل — شهور، لأن الاستخدام ضغطة يوميًا.\n• الشامبو ٧٤٠ مل — فترة طويلة.');
+      setChips(['بكام؟','الشحن كام يوم؟','عايزة أطلب']);
+      state.topic='size';
+      return;
+    }
+
+    /* 19) growth */
+    if (has(t, W.grow)){
+      addBot('منتجاتنا مش بتدّعي إنها بتطوّل الشعر. اللي بتعمله: الشامبو بيدعّم الفروة والجذور وينظّف المسام (ساليسيليك + كافيين + بيوتين)، والماسك والسيروم بيقوّوا الشعرة ويقللوا التكسّر — والتكسّر هو سبب كبير إن الشعر يبان مش بيطول.');
+      addBot('ولو الطول بطيء بشكل واضح أو في فراغات، ده يستاهل دكتورة جلدية.');
+      setChips(['إيه أنسب روتين؟','بكام الروتين الثلاثي؟','عايزة أطلب']);
+      state.topic='grow';
+      return;
+    }
+
+    /* 20) after purchase */
+    if (has(t, W.after)){
+      addBot('لو لسه مستلماه، ابدئي كده:\n• أول غسلة: الشامبو مع تدليك الفروة.\n• الماسك مرة في الأسبوع الأول، ١٠–١٥ دقيقة.\n• السيروم ضغطة يوميًا على الأطراف.\n\nالفرق في النعومة واللمعان بيبان من أول استخدام، والنتيجة بتعمق مع ٣–٤ أسابيع.');
+      setChips(['إيه طريقة الاستخدام؟','كل قد إيه أعمل الماسك؟','عايزة أطلب تاني']);
+      state.topic='after';
+      return;
+    }
+
+    /* 22) contact */
+    if (has(t, W.contact)){
+      addBot('خدمة العملاء على واتساب: +٢٠ ١٠٣ ٣٣٥ ٥٩٩٧\nالإيميل: auralish.eg@gmail.com\nوالموقع: auralisheg.com\nوإنستجرام وتيك توك: @auralish.eg');
+      setChips(['عايزة أطلب','الشحن كام يوم؟']);
+      state.topic='contact';
+      return;
+    }
+
+    /* 23) who are you */
+    if (has(t, W.who)){
+      addBot('أنا أخصائية العناية من auralish 🌿 بساعدك تختاري الروتين المناسب لشعرك من منتجاتنا، وأقولك الأسعار وطريقة الاستخدام والشحن. كل اللي عليكي تحكيلي عن شعرك.');
+      setChips(['شعري مجعد وهايش','عندي تساقط','شعري تالف من الصبغة']);
+      state.topic='who';
+      return;
+    }
+
+    /* 24) thanks */
+    if (has(t, W.thanks)){
+      addBot('العفو يا قمر 🌿 لو حابة أرشحلك روتين كامل لشعرك، قوليلي أكتر حاجة مضايقاكي.');
+      setChips(['عندي هيشان','عندي تساقط','فروة دهنية وقشرة']);
+      return;
+    }
+
+    /* 27) dyed / keratin compatibility */    /* 27a) dyed / keratin compatibility question */
+    var treated = state.dyed || state.treated || has(t,['مصبوغ','صبغه','كيراتين','بروتين','تريتمنت']);
+    var asking = has(t,['ينفع','امن','مناسب','مسموح','عادي','مضر','بضر','اقدر']);
+    if (treated && asking){
+      addBot('أيوه، آمن على الشعر المصبوغ والمعالج بالكيراتين. منتجاتنا خالية من السلفات والبارابين، فبتحافظ على نتيجة التريتمنت بدل ما تسرّعه بالخروج.');
+      addBot('والروتين المناسب: ماسك مرة–مرتين بالأسبوع + سيروم يومي على الأطراف.');
+      productList(['set']);
+      setChips(['وبكام؟','إيه طريقة الاستخدام؟','الشحن كام يوم؟']);
+      state.concern='damage'; state.topic='routine';
+      return;
+    }
+
+    /* 24b) answers to the "hair or scalp?" menu */
+    if (state.topic === 'clarify'){
+      if (has(t,['الفروه','فروه','فروة'])){
+        addBot('تمام، قوليلي إيه أكتر حاجة في الفروة: دهنية وبتتدهن بسرعة، قشرة وحكة، ولا تساقط من الجذور؟');
+        setChips(['دهنية','قشرة وحكة','تساقط من الجذور']);
+        return;
+      }
+      if (has(t,['الشعر','شعر'])){
+        addBot('تمام، وإيه أكتر حاجة في الشعر نفسه: هيشان وتجعد، جفاف وخشونة، تقصف وأطراف تالفة، ولا تلف من الصبغة والحرارة؟');
+        setChips(['هيشان وتجعد','جفاف وخشونة','تقصف وأطراف','تلف من الصبغة']);
+        return;
+      }
+      if (has(t,['الاتنين','الاثنين'])){
+        addBot('لو المشكلة في الشعر والفروة مع بعض، فالروتين الثلاثي هو الأنسب: شامبو للفروة، ماسك للشعر، وسيروم للأطراف يوميًا.');
+        productList(['trio']);
+        setChips(['بكام الروتين الثلاثي؟','إيه طريقة الاستخدام؟','الشحن كام يوم؟']);
+        state.topic='routine';
+        return;
+      }
+      if (has(t,['سعر','اسعار','بكام','كام'])){
+        addBot('الأسعار: الماسك ١٢٠٠، السيروم ١٢٠٠، المجموعة ٢٤٠٠ (وفي العرض ١٩٩٠ + شحن مجاني)، الشامبو ١١٥٠ بدل ١٥٠٠، والروتين الثلاثي ٢٩٥٠ بدل ٣٩٠٠.');
+        productList(['set','trio']);
+        setChips(['الفرق بين المجموعة والثلاثي؟','عايزة أطلب','الشحن كام يوم؟']);
+        state.topic='price';
+        return;
+      }
+    }
+
+    /* 24c) scent */
+    if (has(t, W.smell)){
+      addBot('العطر مذكور في قائمة مكونات الماسك، والتقييمات على الموقع بتوصف الريحة إنها هادية جدًا. مفيش وصف رسمي تفصيلي للريحة على الموقع.');
+      addBot('ولو عندك حساسية من العطور، جرّبي كمية صغيرة على جزء من الشعر الأول.');
+      setChips(['قوليلي المكونات','بكام الماسك؟','عايزة أطلب']);
+      state.topic='smell';
+      return;
+    }
+
+    /* 24e) after pregnancy / breastfeeding */
+    if (has(t,['الولاده','بعد الولاده','رضاعه','نفاس'])){
+      addBot('التساقط بعد الولادة موضوع شائع، والأفضل دكتورة جلدية تقيّمه لو كان شديد أو مستمر — أنا بساعدك في العناية بالفروة والشعر بالمنتجات.');
+      addBot('واللي بنقدر نعمله: شامبو كلاود ويب للفروة (ساليسيليك بينظّف المسام، كافيين وبيوتين يدعّموا الفروة)، والماسك للأطراف لو فيها جفاف أو تقصف.');
+      productList(['shampoo','trio']);
+      setChips(['بكام الشامبو؟','إيه طريقة الاستخدام؟','الشحن كام يوم؟']);
+      state.concern='loss'; state.topic='routine';
+      return;
+    }
+
+    /* 24d) curly / wavy hair with dryness or frizz gets the curl-friendly routine */
+    if ((state.hairType === 'curly' || state.hairType === 'wavy') && !has(t, W.price) && (has(t, W.dry) || has(t, W.frizz))){
+      guideFrizz(t); return;
+    }
+
+    /* 25) concerns */
+    var c = null;
+    if (has(t, W.loss)) c='loss';
+    else if (has(t, W.dandruff)) c='dandruff';
+    else if (has(t, W.damage)) c='damage';
+    else if (has(t, W.frizz)) c='frizz';
+    else if (has(t, W.fine)) c='fine';
+    else if (has(t, W.dry)) c='dry';
+    if (!c && state.pending && state.concern) c = state.concern;
+    if (c) state.pending = null;
+
+    if (c === 'loss'){ guideLoss(t); return; }
+    if (c === 'dandruff'){ guideDandruff(t); return; }
+    if (c === 'damage'){ guideDamage(t); return; }
+    if (c === 'frizz'){ guideFrizz(t); return; }
+    if (c === 'fine'){ guideFine(t); return; }
+    if (c === 'dry'){ guideDry(t); return; }
+
+    /* 26) asking for a routine without details */
+    if (has(t, W.routine)){
+      addBot('تمام، عشان أرشحلك الصح محتاجة أعرف حاجتين: نوع شعرك (ناعم، مموج، كيرلي) وإيه أكتر حاجة مضايقاكي فيه؟');
+      setChips(['ناعم وباهت','مموج وهايش','كيرلي وجاف','تالف من الصبغة']);
+      state.topic='routine';
+      return;
+    }
+
+    /* 28) greeting */
+    if (has(t, W.greet) || state.turns <= 1){
+      addBot('أهلاً بيكي 🌿 أنا أخصائية العناية من auralish. احكيلي عن شعرك: نوعه وإيه أكتر حاجة مضايقاكي فيه؟');
+      setChips(['شعري مجعد وهايش','عندي تساقط','بعد الكيراتين','إيه أنسب روتين؟']);
+      state.topic='greet';
+      return;
+    }
+
+    /* 28b) they only told me their hair type */
+    if (state.hairType && !state.concern && t.split(' ').length <= 3){
+      addBot('تمام 🌿 ' + hairWord() + ' — وإيه أكتر حاجة مضايقاكي فيه: هيشان وتجعد، جفاف، تقصف، ولا حاجة في الفروة؟');
+      setChips(['هيشان وتجعد','جفاف','تقصف','حاجة في الفروة']);
+      return;
+    }
+
+    /* 29) fallback that keeps the conversation going */
+    addBot('مش متأكدة إني فهمت قصدك بالظبط 🌿 بس عايزة أساعدك صح: المشكلة في الشعر نفسه (هيشان، جفاف، تقصف) ولا في الفروة (دهنية، قشرة، تساقط)؟');
+    setChips(['المشكلة في الشعر','المشكلة في الفروة','الاتنين','بسأل عن الأسعار']);
+    state.topic='clarify';
+  }
+    /* 27b) treated hair, no direct question */
+    if (state.dyed || state.treated){
+      addBot('بما إن شعرك مصبوغ أو معالج، خليكي على الماسك والسيروم: الماسك بيرجّع البروتين المفقود، والسيروم بيحمي الأطراف يوميًا — والاتنين خاليين من السلفات والبارابين.');
+      productList(['set']);
+      setChips(['وبكام؟','إيه طريقة الاستخدام؟','عايزة أطلب']);
+      state.concern='damage'; state.topic='routine';
+      return;
+    }
+
+  /* ---------- send ---------- */
+  var busy = false;
+  function send(text){
+    text = (text||'').trim();
+    if (!text || busy) return;
+    addMe(text);
+    stopSpeaking();
+    input.value='';
+    busy = true;
+    var t = typing();
+    var delay = 420 + Math.min(1100, text.length * 14);
+    setTimeout(function(){
+      t.remove();
+      answer(text);
+      busy = false;
+    }, delay);
+  }
+  form.addEventListener('submit', function(e){ e.preventDefault(); send(input.value); });
+
+  /* ---------- boot ---------- */
+  var closeBtn = document.getElementById('closeBtn');
+  if (EMBED){
+    closeBtn.style.display='grid';
+    closeBtn.addEventListener('click', function(){
+      try{ parent.postMessage({auralishWidget:'close'}, '*'); }catch(e){}
+    });
+  }
+  setTimeout(function(){
+    addBot('أهلاً بيكِ 🌿 أنا أخصائية العناية من auralish. احكيلي عن شعرك: نوعه وإيه أكتر حاجة مضايقاكِ فيه؟', {speak:false});
+    setChips(['شعري مجعد وهايش','عندي تساقط','بعد الكيراتين','إيه أنسب روتين؟']);
+  }, 250);
+
+  /* first user gesture unlocks speech on iOS */
+  function unlock(){ try{ var c=ac(); if (c){ var b=c.createBuffer(1,1,24000); var s2=c.createBufferSource(); s2.buffer=b; s2.connect(c.destination); s2.start(0); } }catch(e){} try{ if (window.speechSynthesis){ var u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); } }catch(e){} document.removeEventListener('touchstart', unlock); document.removeEventListener('click', unlock); }
+  document.addEventListener('touchstart', unlock, {passive:true});
+  document.addEventListener('click', unlock);
+
+  /* debug hook for testing */
+  window.__auralish = {
+    state: state,
+    voices: function(){ return voices.map(function(v){ return v.lang+' | '+v.name; }); },
+    hasArabicVoice: function(){ return !!pickVoice(); },
+    lastSpoken: function(){ return lastSpoken; },
+    ask: function(t){ send(t); },
+    speaking: function(){ return speakingNow; },
+    tts: function(t){ speak(t); },
+    ttsUrl: function(){ return TTS_URL; },
+    callState: function(){ return CALLSTATE; },
+    callStart: startTurnCall,
+    callHear: function(t){ handleUserSpeech(String(t||'')); },
+    callEnd: endTurnCall,
+    callSay: function(t){ handleUserSpeech(t); },
+    queue: function(){ return speechQ.slice(); }
+  };
+})();
+</script>
+</body>
+</html>
