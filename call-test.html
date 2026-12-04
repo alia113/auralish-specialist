@@ -903,6 +903,7 @@
     ttsUrl: function(){ return TTS_URL; },
     callState: function(){ return CALLSTATE; },
     callStart: startTurnCall,
+    callHear: function(t){ handleUserSpeech(String(t||'')); },
     callEnd: endTurnCall,
     callSay: function(t){ handleUserSpeech(t); },
     queue: function(){ return speechQ.slice(); }
