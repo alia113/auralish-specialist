@@ -368,9 +368,7 @@
     return out;
   }
 
-  function ttsFetch(clean){
-    if (ttsCache[clean]) return Promise.resolve(ttsCache[clean]);
-    if (ttsPending[clean]) return ttsPending[clean];
+  function ttsOnce(clean){
     var ctl = null;
     try{ ctl = new AbortController(); }catch(e){}
     var opts = {
@@ -380,16 +378,27 @@
     };
     if (ctl) opts.signal = ctl.signal;
     var timer = setTimeout(function(){ try{ if (ctl) ctl.abort(); }catch(e){} }, 20000);
-    var pr = fetch(TTS_URL, opts).then(function(r){ return r.json(); }).then(function(d){
+    return fetch(TTS_URL, opts).then(function(r){ return r.json(); }).then(function(d){
       clearTimeout(timer);
       if (!d || !d.audio) throw new Error('no_audio');
       var rate = 24000;
       var m = /rate=(\d+)/.exec(d.mime || '');
       if (m) rate = parseInt(m[1], 10) || 24000;
-      var out = { pcm: b64bytes(d.audio), rate: rate };
-      ttsCache[clean] = out;
-      return out;
+      return { pcm: b64bytes(d.audio), rate: rate };
     }).catch(function(){ clearTimeout(timer); return null; });
+  }
+
+  function ttsFetch(clean){
+    if (ttsCache[clean]) return Promise.resolve(ttsCache[clean]);
+    if (ttsPending[clean]) return ttsPending[clean];
+    /* one quiet retry: the free TTS tier answers 429 in short bursts and clears in seconds */
+    var pr = ttsOnce(clean).then(function(out){
+      if (out) return out;
+      return new Promise(function(res){ setTimeout(res, 1400); }).then(function(){ return ttsOnce(clean); });
+    }).then(function(out){
+      if (out) ttsCache[clean] = out;
+      return out;
+    });
     ttsPending[clean] = pr;
     return pr;
   }
