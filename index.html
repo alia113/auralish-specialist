@@ -98,6 +98,27 @@
 
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
+  /* ---- voice call ---- */
+  #call{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:26px 18px max(26px,env(safe-area-inset-bottom));
+    background:radial-gradient(circle at 50% 18%,#4a3526,#2a1d14 70%);color:#fdf7ec}
+  #call.on{display:flex}
+  .callTop{text-align:center}
+  .callTop b{font-size:17px;display:block}
+  .callTop span{font-size:13px;opacity:.75}
+  .orb{width:132px;height:132px;border-radius:50%;margin:18px auto 0;display:grid;place-items:center;
+    background:radial-gradient(circle at 35% 30%,#fff4e2,#e2c79f 60%,#c9a063);
+    font-family:Georgia,serif;font-size:52px;color:#3b2a1e;box-shadow:0 0 0 0 rgba(201,160,99,.5)}
+  .orb.live{animation:orb 2s infinite}
+  @keyframes orb{0%{box-shadow:0 0 0 0 rgba(201,160,99,.45)}70%{box-shadow:0 0 0 26px rgba(201,160,99,0)}100%{box-shadow:0 0 0 0 rgba(201,160,99,0)}}
+  .callStatus{font-size:14.5px;margin-top:16px;min-height:22px;opacity:.95;text-align:center}
+  .callLine{font-size:13px;opacity:.7;margin-top:8px;max-width:320px;text-align:center;line-height:1.6}
+  .callBtns{display:flex;gap:14px;align-items:center}
+  .callBtn{width:60px;height:60px;border-radius:50%;border:none;font-size:22px;cursor:pointer;display:grid;place-items:center}
+  .callEnd{background:#b8474b;color:#fff}
+  .callMute{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  .callMute.off{background:#fdf7ec;color:#3b2a1e}
+
   @media (min-width:560px){
     body:not(.embed){background:radial-gradient(circle at 20% 0%,#fdf8ee,#efe4d1 60%,#e6d8c2)}
     body:not(.embed) #app{margin:18px auto;height:calc(100dvh - 36px);border-radius:26px;box-shadow:0 24px 60px rgba(59,42,30,.18);border:1px solid #e8dcc8}
@@ -112,6 +133,7 @@
       <b>أخصائية العناية</b>
       <span class="status"><span class="dot"></span><span id="statusTxt">متواجدة لمساعدتك الآن</span></span>
     </div>
+    <button class="iconbtn" id="callBtn" title="مكالمة صوتية" aria-label="مكالمة صوتية" style="display:none">📞</button>
     <button class="iconbtn on" id="voiceBtn" title="تشغيل/إيقاف الصوت" aria-pressed="true">🔊</button>
     <button class="iconbtn" id="closeBtn" title="إغلاق" style="display:none">✕</button>
   </header>
@@ -126,6 +148,22 @@
     <button class="send" id="sendBtn" type="submit" aria-label="إرسال">↑</button>
   </form>
   <div class="foot">أسعار وبيانات من <a href="https://auralisheg.com" target="_blank" rel="noopener">auralisheg.com</a> — آخر تحديث ٤ ديسمبر ٢٠٢٦</div>
+
+  <div id="call" role="dialog" aria-label="مكالمة صوتية مع الأخصائية">
+    <div class="callTop">
+      <b>أخصائية العناية</b>
+      <span>auralish · مكالمة صوتية</span>
+    </div>
+    <div class="orb" id="orb">a</div>
+    <div>
+      <div class="callStatus" id="callStatus">بجهز المكالمة…</div>
+      <div class="callLine" id="callLine"></div>
+    </div>
+    <div class="callBtns">
+      <button type="button" class="callBtn callMute" id="muteBtn" title="كتم المايك">🎙️</button>
+      <button type="button" class="callBtn callEnd" id="endBtn" title="إنهاء المكالمة">✕</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -271,7 +309,9 @@
     var t = el('div','typing'); t.innerHTML='<i></i><i></i><i></i>'; chat.appendChild(t); scrollDown(); return t;
   }
 
-  /* ---------- voice out ---------- */
+  /* ---------- voice out: Gemini TTS via Cloudflare Worker (browser TTS as fallback) ---------- */
+  var TTS_URL = 'https://auralish-voice.abd88926.workers.dev/tts';
+  var TTS_VOICE = 'Sulafat';
   var voiceOn = true;
   var voiceBtn = document.getElementById('voiceBtn');
   var voices = [];
@@ -294,33 +334,130 @@
   function voiceHintOnce(){
     if (noVoiceHintShown) return;
     noVoiceHintShown = true;
-    var h = el('div','foot','مفيش صوت عربي مثبّت على الجهاز ده. على الآيفون: الإعدادات > إمكانية الوصول > المحتوى المنطوق > الأصوات > العربية، وبعدها الصوت هيشتغل.');
+    var h = el('div','foot','الصوت مش شغال على الجهاز ده. جرّبي تفتحي الصفحة على متصفح تاني، أو اكتبي سؤالك وأنا برد عليك.');
     chat.appendChild(h); scrollDown();
   }
 
-  function speak(text){
-    if (!voiceOn || !window.speechSynthesis) return;
-    var clean = (text||'').replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim();
-    if (!clean) return;
-    var v = pickVoice();
-    if (!v){ voiceHintOnce(); return; }
-    try{
-      speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(clean);
-      u.voice = v;
-      u.lang = v.lang;
-      u.rate = 0.98; u.pitch = 1.03; u.volume = 1;
-      lastSpoken = clean;
-      speechSynthesis.speak(u);
-    }catch(e){}
+  var audioCtx = null, currentSrc = null;
+  var ttsCache = {}, ttsPending = {};
+  var speechQ = [], speakingNow = false, speechGen = 0;
+
+  function ac(){
+    if (!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try{ audioCtx = new AC(); }catch(e){ return null; }
+    }
+    if (audioCtx.state === 'suspended'){ try{ audioCtx.resume(); }catch(e){} }
+    return audioCtx;
   }
+
+  function cleanForSpeech(t){
+    return (t||'')
+      .replace(/https?:\/\/\S+/g,' ')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,' ')
+      .replace(/[*_#>`|]/g,' ')
+      .replace(/\s+/g,' ')
+      .trim();
+  }
+
+  function b64bytes(b64){
+    var bin = atob(b64), n = bin.length, out = new Uint8Array(n);
+    for (var i=0;i<n;i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function ttsFetch(clean){
+    if (ttsCache[clean]) return Promise.resolve(ttsCache[clean]);
+    if (ttsPending[clean]) return ttsPending[clean];
+    var pr = fetch(TTS_URL, {
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body: JSON.stringify({ text: clean.slice(0, 900), voice: TTS_VOICE })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.audio) throw new Error('no_audio');
+      var rate = 24000;
+      var m = /rate=(\d+)/.exec(d.mime || '');
+      if (m) rate = parseInt(m[1], 10) || 24000;
+      var out = { pcm: b64bytes(d.audio), rate: rate };
+      ttsCache[clean] = out;
+      return out;
+    }).catch(function(){ return null; });
+    ttsPending[clean] = pr;
+    return pr;
+  }
+
+  function playPcm(obj, done){
+    var c = ac();
+    if (!c || !obj){ if (done) done(); return; }
+    try{
+      var bytes = obj.pcm, n = Math.floor(bytes.length/2);
+      var buf = c.createBuffer(1, n, obj.rate || 24000);
+      var ch = buf.getChannelData(0);
+      var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      for (var i=0;i<n;i++) ch[i] = dv.getInt16(i*2, true) / 32768;
+      var src = c.createBufferSource();
+      src.buffer = buf; src.connect(c.destination);
+      src.onended = function(){ if (currentSrc === src) currentSrc = null; if (done) done(); };
+      currentSrc = src;
+      src.start(0);
+    }catch(e){ if (done) done(); }
+  }
+
+  function speakBrowser(text, done){
+    if (!window.speechSynthesis){ voiceHintOnce(); if (done) done(); return; }
+    var v = pickVoice();
+    if (!v){ voiceHintOnce(); if (done) done(); return; }
+    try{
+      var u = new SpeechSynthesisUtterance(text);
+      u.voice = v; u.lang = v.lang;
+      u.rate = 0.98; u.pitch = 1.03; u.volume = 1;
+      u.onend = function(){ if (done) done(); };
+      u.onerror = function(){ if (done) done(); };
+      speechSynthesis.speak(u);
+    }catch(e){ if (done) done(); }
+  }
+
+  function pump(){
+    if (speakingNow || !speechQ.length) return;
+    var clean = speechQ.shift();
+    speakingNow = true;
+    var myGen = speechGen;
+    ttsFetch(clean).then(function(obj){
+      if (myGen !== speechGen){ speakingNow = false; return; }
+      if (!obj){
+        speakBrowser(clean, function(){ if (myGen === speechGen){ speakingNow = false; pump(); } });
+        return;
+      }
+      playPcm(obj, function(){ if (myGen === speechGen){ speakingNow = false; pump(); } });
+    });
+  }
+
+  function speak(text){
+    var clean = cleanForSpeech(text);
+    if (!clean) return;
+    lastSpoken = clean;
+    if (!voiceOn) return;
+    ttsFetch(clean);
+    speechQ.push(clean);
+    pump();
+  }
+
+  function stopSpeaking(){
+    speechGen++;
+    speechQ = [];
+    speakingNow = false;
+    if (currentSrc){ try{ currentSrc.stop(); }catch(e){} currentSrc = null; }
+    try{ if (window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+  }
+
   voiceBtn.addEventListener('click', function(){
     voiceOn = !voiceOn;
     voiceBtn.classList.toggle('on', voiceOn);
     voiceBtn.setAttribute('aria-pressed', voiceOn ? 'true':'false');
     voiceBtn.textContent = voiceOn ? '🔊' : '🔇';
-    if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel();
-    if (voiceOn) speak('الصوت شغال، اسأليني عن شعرك.');
+    if (!voiceOn) stopSpeaking();
+    else speak('الصوت شغال، اسأليني عن شعرك.');
   });
 
   /* ---------- voice in ---------- */
@@ -589,6 +726,7 @@
     text = (text||'').trim();
     if (!text || busy) return;
     addMe(text);
+    stopSpeaking();
     input.value='';
     busy = true;
     var t = typing();
@@ -615,7 +753,7 @@
   }, 250);
 
   /* first user gesture unlocks speech on iOS */
-  function unlock(){ try{ if (window.speechSynthesis){ var u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); } }catch(e){} document.removeEventListener('touchstart', unlock); document.removeEventListener('click', unlock); }
+  function unlock(){ try{ var c=ac(); if (c){ var b=c.createBuffer(1,1,24000); var s2=c.createBufferSource(); s2.buffer=b; s2.connect(c.destination); s2.start(0); } }catch(e){} try{ if (window.speechSynthesis){ var u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); } }catch(e){} document.removeEventListener('touchstart', unlock); document.removeEventListener('click', unlock); }
   document.addEventListener('touchstart', unlock, {passive:true});
   document.addEventListener('click', unlock);
 
@@ -626,7 +764,10 @@
     hasArabicVoice: function(){ return !!pickVoice(); },
     lastSpoken: function(){ return lastSpoken; },
     ask: function(t){ send(t); },
-    speaking: function(){ return !!(window.speechSynthesis && speechSynthesis.speaking); }
+    speaking: function(){ return speakingNow; },
+    tts: function(t){ speak(t); },
+    ttsUrl: function(){ return TTS_URL; },
+    queue: function(){ return speechQ.slice(); }
   };
 })();
 </script>
