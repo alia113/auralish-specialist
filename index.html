@@ -595,7 +595,7 @@
       CALL.outCtx = new AC();
       try{ await CALL.outCtx.resume(); }catch(e){}
 
-      var url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?access_token=' + encodeURIComponent(d.token);
+      var url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?access_token=' + encodeURIComponent(d.token);
       var ws = new WebSocket(url);
       CALL.ws = ws;
 
