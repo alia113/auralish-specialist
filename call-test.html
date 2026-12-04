@@ -341,7 +341,7 @@
 
   var audioCtx = null, currentSrc = null;
   var ttsCache = {}, ttsPending = {};
-  var speechQ = [], speakingNow = false, speechGen = 0;
+  var speechQ = [], speakingNow = false, speechGen = 0, speechStart = 0;
 
   function ac(){
     if (!audioCtx){
@@ -371,11 +371,17 @@
   function ttsFetch(clean){
     if (ttsCache[clean]) return Promise.resolve(ttsCache[clean]);
     if (ttsPending[clean]) return ttsPending[clean];
-    var pr = fetch(TTS_URL, {
+    var ctl = null;
+    try{ ctl = new AbortController(); }catch(e){}
+    var opts = {
       method:'POST',
       headers:{'content-type':'application/json'},
       body: JSON.stringify({ text: clean.slice(0, 900), voice: TTS_VOICE, model: TTS_MODEL })
-    }).then(function(r){ return r.json(); }).then(function(d){
+    };
+    if (ctl) opts.signal = ctl.signal;
+    var timer = setTimeout(function(){ try{ if (ctl) ctl.abort(); }catch(e){} }, 20000);
+    var pr = fetch(TTS_URL, opts).then(function(r){ return r.json(); }).then(function(d){
+      clearTimeout(timer);
       if (!d || !d.audio) throw new Error('no_audio');
       var rate = 24000;
       var m = /rate=(\d+)/.exec(d.mime || '');
@@ -383,7 +389,7 @@
       var out = { pcm: b64bytes(d.audio), rate: rate };
       ttsCache[clean] = out;
       return out;
-    }).catch(function(){ return null; });
+    }).catch(function(){ clearTimeout(timer); return null; });
     ttsPending[clean] = pr;
     return pr;
   }
@@ -427,18 +433,28 @@
     }catch(e){ if (done) done(); }
   }
 
+  function speechDone(myGen){
+    if (myGen !== speechGen) return;
+    speakingNow = false; speechStart = 0; pump();
+  }
+
   function pump(){
-    if (speakingNow || !speechQ.length) return;
+    if (speakingNow){
+      /* hard guard: a wedged playback must never block every later reply */
+      if (speechStart && Date.now() - speechStart > 45000){ speakingNow = false; speechStart = 0; }
+      else return;
+    }
+    if (!speechQ.length) return;
     var clean = speechQ.shift();
-    speakingNow = true;
+    speakingNow = true; speechStart = Date.now();
     var myGen = speechGen;
     ttsFetch(clean).then(function(obj){
-      if (myGen !== speechGen){ speakingNow = false; return; }
+      if (myGen !== speechGen){ speakingNow = false; speechStart = 0; return; }
       if (!obj){
-        speakBrowser(clean, function(){ if (myGen === speechGen){ speakingNow = false; pump(); } });
+        speakBrowser(clean, function(){ speechDone(myGen); });
         return;
       }
-      playPcm(obj, function(){ if (myGen === speechGen){ speakingNow = false; pump(); } });
+      playPcm(obj, function(){ speechDone(myGen); });
     });
   }
 
@@ -455,7 +471,7 @@
   function stopSpeaking(){
     speechGen++;
     speechQ = [];
-    speakingNow = false;
+    speakingNow = false; speechStart = 0;
     if (currentSrc){ try{ currentSrc.stop(); }catch(e){} currentSrc = null; }
     try{ if (window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
   }
