@@ -1195,6 +1195,12 @@
       guideFrizz(t); return;
     }
 
+    /* 24f) answering the question she just asked */
+    if (state.pending === 'lossKind'){ guideLoss(t); return; }
+    if (state.pending === 'flakeKind'){ guideDandruff(t); return; }
+    if (state.pending === 'dmgKind'){ guideDamage(t); return; }
+    if (state.pending === 'frizzType'){ guideFrizz(t); return; }
+
     /* 25) concerns */
     var c = null;
     if (has(t, W.loss)) c='loss';
