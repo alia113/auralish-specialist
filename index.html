@@ -465,7 +465,12 @@
 
     // usage
     if (has(t, W.usage)){
-      var p = state.lastProducts.length ? P[state.lastProducts[0]] : P.set;
+      var p;
+      if (has(t,['سيروم'])) p = P.serum;
+      else if (has(t,['ماسك'])) p = P.mask;
+      else if (has(t,['شامبو'])) p = P.shampoo;
+      else if (has(t,['ثلاثي','تلاتي'])) p = P.trio;
+      else p = state.lastProducts.length ? P[state.lastProducts[0]] : P.set;
       if (p === P.mask){ addBot('طريقة الماسك: بعد الشامبو نشّفي الشعر شوية بالمنشفة، وزّعي كمية مناسبة من النص للأطراف (كمية زيادة على الأطراف التالفة)، سيبيه ١٠–١٥ دقيقة، وبعدها اشطفيه كويس. مرة أو مرتين بالأسبوع.'); }
       else if (p === P.serum){ addBot('طريقة السيروم: بعد الشامبو جفّفي الشعر شوية، ضغطة واحدة على راحة إيدك ووزّعيها على الشعر الرطب. وكمية صغيرة قبل الاستشوار أو المكواة. يوميًا على الأطراف.'); }
       else if (p === P.shampoo){ addBot('طريقة الشامبو: كمية مناسبة على شعر وفروة مبلولين، دلّكي الفروة بلطف دقيقة–دقيقتين، وبعدها اشطفي كويس.'); }
@@ -545,6 +550,16 @@
     }
 
     var treated = has(t, ['مصبوغ','صبغه','كيراتين','بروتين','تريتمنت']);
+    var asking = has(t, ['ينفع','امن','مناسب','مسموح','عادي','مضر','بضر']);
+
+    // compatibility question about dyed / treated hair
+    if (treated && asking){
+      addBot('أيوه، آمن على الشعر المصبوغ والمعالج بالكيراتين. منتجاتنا خالية من السلفات والصوديوم والسيليكون الثقيل، فبتحافظ على نتيجة التريتمنت بدل ما تسرّعه بالخروج.\n\nالروتين المناسب: ماسك مرة–مرتين بالأسبوع + سيروم يومي على الأطراف.');
+      productList(['set']);
+      setChips(['وبكام؟','إيه طريقة الاستخدام؟','الشحن كام يوم؟']);
+      state.concern='damage'; state.topic='routine';
+      return;
+    }
 
     if (c){ recommend(c, treated); return; }
 
